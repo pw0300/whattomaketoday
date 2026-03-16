@@ -1,0 +1,29 @@
+{
+  "runAt": "2026-02-22T07:03:28.991Z",
+  "live": false,
+  "scenarios": [
+    {
+      "name": "non-veg",
+      "total": 10,
+      "invalidCount": 0,
+      "duplicateCount": 0,
+      "meatCount": 10,
+      "meatRatio": 1
+    },
+    {
+      "name": "keto",
+      "total": 5,
+      "invalidCount": 0,
+      "duplicateCount": 0,
+      "ketoCount": 5,
+      "ketoRatio": 1
+    }
+  ],
+  "decisions": [
+    {
+      "severity": "low",
+      "reason": "All evals met the current thresholds.",
+      "action": "No immediate changes required."
+    }
+  ]
+}

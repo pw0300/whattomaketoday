@@ -3,7 +3,12 @@ import { motion, useMotionValue, useTransform, PanInfo, AnimatePresence } from '
 import { Dish, SwipeDirection, ImageSize, UserProfile, PantryItem } from '../types';
 import { Heart, X, Star, Link2, Sparkles, Loader2, UploadCloud, Info, Quote, ShoppingBasket, MessageSquarePlus, RefreshCcw, RotateCcw, Grid3X3, Layers, Search, Trash2, Edit, PackageCheck, BrainCircuit, Terminal, Globe } from 'lucide-react';
 import { analyzeAndGenerateDish } from '../services/geminiService';
+import SwipeTutorialOverlay from './SwipeTutorialOverlay';
+import StreamingText from './StreamingText';
 import { calculateHealthScore, getHealthColor } from '../utils/healthScoring';
+import { clearLocalStorage, getLocalItem } from '../utils/storage';
+import { trackEvent } from '../services/analyticsService';
+import { recordRecommendationOutcomeForDish } from '../services/recommendationTraceService';
 
 interface Props {
     dishes: Dish[];
@@ -60,8 +65,28 @@ const SwipeDeck: React.FC<Props> = ({ dishes, approvedDishes, approvedCount, onS
     const [customInstruction, setCustomInstruction] = useState('');
     const [isImporting, setIsImporting] = useState(false);
 
-    // Registry Search
     const [registrySearch, setRegistrySearch] = useState('');
+
+    // Tutorial State
+    const [showTutorial, setShowTutorial] = useState(false);
+
+    useEffect(() => {
+        const hasSeenTutorial = getLocalItem('hasSeenSwipeTutorial');
+        if (!hasSeenTutorial && !initialImportTab) {
+            setShowTutorial(true);
+        }
+    }, [initialImportTab]);
+
+    useEffect(() => {
+        if (showTutorial) {
+            void trackEvent('swipe_tutorial_view');
+        }
+    }, [showTutorial]);
+
+    const handleDismissTutorial = () => {
+        setShowTutorial(false);
+        localStorage.setItem('hasSeenSwipeTutorial', 'true');
+    };
 
     // Sourcing Simulation
     useEffect(() => {
@@ -71,6 +96,7 @@ const SwipeDeck: React.FC<Props> = ({ dishes, approvedDishes, approvedCount, onS
             }, 2000);
             return () => clearInterval(interval);
         }
+        return undefined;
     }, [fetchingMore]);
 
     useEffect(() => {
@@ -79,6 +105,12 @@ const SwipeDeck: React.FC<Props> = ({ dishes, approvedDishes, approvedCount, onS
             setImportTab(initialImportTab);
         }
     }, [initialImportTab]);
+
+    useEffect(() => {
+        if (showImport) {
+            void trackEvent('recipe_import_open', { tab: importTab });
+        }
+    }, [showImport, importTab]);
 
     const [feedback, setFeedback] = useState<{ text: string, color: string, rotation: number } | null>(null);
 
@@ -92,19 +124,24 @@ const SwipeDeck: React.FC<Props> = ({ dishes, approvedDishes, approvedCount, onS
         const trackDish = async () => {
             if (!currentDish) return;
 
-            // Get userId from localStorage (set by Dashboard)
-            const userId = localStorage.getItem('session_id');
-            if (!userId) return;
+            const userId = getLocalItem('session_id');
 
-            try {
-                const { trackShownDish } = await import('../services/userHistoryService');
-                await trackShownDish(userId, currentDish);
-            } catch (e) {
-                console.warn('[SwipeDeck] Failed to track shown dish:', e);
+            if (userId) {
+                try {
+                    const { trackShownDish } = await import('../services/userHistoryService');
+                    await trackShownDish(userId, currentDish);
+                } catch (e) {
+                    console.warn('[SwipeDeck] Failed to track shown dish:', e);
+                }
             }
+
+
+            await recordRecommendationOutcomeForDish(currentDish, 'shown', {
+                shownVia: 'swipe_deck',
+            });
         };
 
-        trackDish();
+        void trackDish();
     }, [currentDish?.id]); // Track when dish changes
 
     const getPantryMatch = (dish: Dish) => {
@@ -142,7 +179,17 @@ const SwipeDeck: React.FC<Props> = ({ dishes, approvedDishes, approvedCount, onS
         setIsImporting(true);
         const result = await analyzeAndGenerateDish(importTab, inputText || (importTab === 'pantry' ? pantryStock.map(p => p.name).join(',') : ''), '1K', userProfile, customInstruction);
         setIsImporting(false);
-        if (result) { onImport(result); setShowImport(false); setInputText(''); }
+        if (result) {
+            void trackEvent('recipe_import_complete', { tab: importTab });
+            onImport(result);
+            setShowImport(false);
+            setInputText('');
+        }
+    };
+
+    const handleViewModeChange = (mode: ViewMode) => {
+        setViewMode(mode);
+        void trackEvent('discover_view_mode', { mode });
     };
 
     return (
@@ -160,8 +207,8 @@ const SwipeDeck: React.FC<Props> = ({ dishes, approvedDishes, approvedCount, onS
                     </div>
                 </div>
                 <div className="flex bg-white p-1 rounded-full shadow-sm border border-gray-100">
-                    <button onClick={() => setViewMode('deck')} className={`p-2 rounded-full transition-all duration-300 ${viewMode === 'deck' ? 'bg-ink text-white shadow-md transform scale-105' : 'text-ink-light hover:bg-gray-50'}`} title="Swipe View"><Layers size={16} /></button>
-                    <button onClick={() => setViewMode('registry')} className={`p-2 rounded-full transition-all duration-300 ${viewMode === 'registry' ? 'bg-ink text-white shadow-md transform scale-105' : 'text-ink-light hover:bg-gray-50'}`} title="Grid View"><Grid3X3 size={16} /></button>
+                    <button onClick={() => handleViewModeChange('deck')} className={`p-2 rounded-full transition-all duration-300 ${viewMode === 'deck' ? 'bg-ink text-white shadow-md transform scale-105' : 'text-ink-light hover:bg-gray-50'}`} title="Swipe View"><Layers size={16} /></button>
+                    <button onClick={() => handleViewModeChange('registry')} className={`p-2 rounded-full transition-all duration-300 ${viewMode === 'registry' ? 'bg-ink text-white shadow-md transform scale-105' : 'text-ink-light hover:bg-gray-50'}`} title="Grid View"><Grid3X3 size={16} /></button>
                 </div>
             </div>
 
@@ -186,9 +233,14 @@ const SwipeDeck: React.FC<Props> = ({ dishes, approvedDishes, approvedCount, onS
             {/* Main Area */}
             {viewMode === 'deck' ? (
                 <div className="relative flex-1 w-full flex items-center justify-center p-4 min-h-[400px]">
+                    <AnimatePresence>
+                        {/* Tutorial Overlay */}
+                        {showTutorial && <SwipeTutorialOverlay onDismiss={handleDismissTutorial} />}
+                    </AnimatePresence>
+
                     <AnimatePresence mode="wait">
                         {isDeckEmpty && fetchingMore ? (
-                            /* PREMIUM SOURCING CONSOLE */
+                            /* PREMIUM SMART STREAMING CONSOLE */
                             <motion.div
                                 initial={{ opacity: 0, scale: 0.95 }}
                                 animate={{ opacity: 1, scale: 1 }}
@@ -196,7 +248,7 @@ const SwipeDeck: React.FC<Props> = ({ dishes, approvedDishes, approvedCount, onS
                                 key="console"
                                 className="w-full max-w-xs aspect-[3/4.2] bg-ink text-white shadow-2xl p-8 flex flex-col justify-between relative overflow-hidden rounded-[32px]"
                             >
-                                {/* Ambient Background Animation */}
+                                {/* Ambient Background Automation */}
                                 <div className="absolute inset-0 z-0">
                                     <div className="absolute top-[-50%] left-[-50%] w-[200%] h-[200%] bg-[radial-gradient(circle_at_center,_var(--tw-gradient-stops))] from-brand-600/30 via-ink to-ink animate-pulse-slow" />
                                 </div>
@@ -215,10 +267,15 @@ const SwipeDeck: React.FC<Props> = ({ dishes, approvedDishes, approvedCount, onS
 
                                     <div>
                                         <h3 className="text-3xl font-display font-medium tracking-tight text-white mb-2">
-                                            Finding
-                                            <span className="block font-bold text-transparent bg-clip-text bg-gradient-to-r from-brand-300 to-brand-500">Inspiration</span>
+                                            {LOADING_STEPS[loadingStep].label.split(' ')[0]}
+                                            <span className="block font-bold text-transparent bg-clip-text bg-gradient-to-r from-brand-300 to-brand-500">
+                                                {LOADING_STEPS[loadingStep].label.split(' ').slice(1).join(' ')}...
+                                            </span>
                                         </h3>
-                                        <p className="font-sans text-[12px] text-white/40 tracking-wide">{LOADING_STEPS[loadingStep].label}</p>
+                                        {/* Token Streaming Text Effect */}
+                                        <div className="font-mono text-[10px] text-brand-200/80 tracking-wider h-5 overflow-hidden">
+                                            <StreamingText typingSpeed={25} pauseBetweenPhrases={1200} />
+                                        </div>
                                     </div>
                                 </div>
 
@@ -237,15 +294,6 @@ const SwipeDeck: React.FC<Props> = ({ dishes, approvedDishes, approvedCount, onS
                                             <span>{Math.round(((loadingStep + 1) / LOADING_STEPS.length) * 100)}%</span>
                                         </div>
                                     </div>
-                                    <motion.button
-                                        initial={{ opacity: 0 }}
-                                        animate={{ opacity: 1 }}
-                                        transition={{ delay: 8 }}
-                                        onClick={() => { localStorage.clear(); window.location.reload(); }}
-                                        className="w-full py-3 text-[10px] font-medium uppercase tracking-wider text-red-300 hover:text-white flex items-center justify-center gap-2 rounded-xl hover:bg-white/5 transition-colors"
-                                    >
-                                        <RotateCcw size={12} /> Restart Engine
-                                    </motion.button>
                                 </div>
                             </motion.div>
                         ) : isDeckEmpty ? (
@@ -468,3 +516,8 @@ const SwipeDeck: React.FC<Props> = ({ dishes, approvedDishes, approvedCount, onS
 };
 
 export default SwipeDeck;
+
+
+
+
+

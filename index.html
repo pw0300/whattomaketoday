@@ -5,14 +5,80 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="description"
-    content="TadkaSync: Your AI-powered kitchen assistant. Generate meal plans, manage pantry, and discover recipes." />
+    content="Pantry-aware weekly meal planning for Indian homes. TadkaSync turns preferences, pantry stock, and health needs into menus, groceries, and cooking guidance." />
   <meta name="theme-color" content="#1A4D2E" />
   <link rel="icon" type="image/svg+xml" href="/vite.svg" />
-  <title>TadkaSync - AI Kitchen Assistant</title>
+  <style>
+    :root {
+      --boot-bg: #F8F5F2;
+      --boot-fg: #1A4D2E;
+      --boot-muted: #5B6B63;
+    }
+    html, body {
+      height: 100%;
+      margin: 0;
+    }
+    #root {
+      min-height: 100%;
+      background: var(--boot-bg);
+    }
+    #boot-splash {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      font-family: system-ui, -apple-system, Segoe UI, sans-serif;
+      color: var(--boot-fg);
+      text-align: center;
+      padding: 24px;
+    }
+    .boot-title {
+      font-size: 20px;
+      font-weight: 600;
+      letter-spacing: 0.2px;
+    }
+    .boot-spinner {
+      width: 28px;
+      height: 28px;
+      border: 3px solid rgba(26, 77, 46, 0.2);
+      border-top-color: var(--boot-fg);
+      border-radius: 50%;
+      animation: boot-spin 0.9s linear infinite;
+    }
+    .boot-text {
+      font-size: 14px;
+      color: var(--boot-muted);
+    }
+    @keyframes boot-spin {
+      to { transform: rotate(360deg); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .boot-spinner { animation: none; }
+    }
+  </style>
+  <title>TadkaSync | Pantry-Aware Weekly Meal Planner</title>
+  <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "WebApplication",
+      "name": "TadkaSync",
+      "description": "Pantry-aware weekly meal planning for Indian homes",
+      "applicationCategory": "LifestyleApplication",
+      "operatingSystem": "Web"
+    }
+  </script>
 </head>
 
 <body>
-  <div id="root"></div>
+  <div id="root">
+    <div id="boot-splash" role="status" aria-live="polite">
+      <div class="boot-title">TadkaSync</div>
+      <div class="boot-spinner" aria-hidden="true"></div>
+      <div class="boot-text">Preparing your weekly plan...</div>
+    </div>
+  </div>
   <script type="module" src="/index.tsx"></script>
 </body>
 

@@ -1,8 +1,9 @@
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
-import { AppView, UserProfile, Dish, DayPlan, AppState, PantryItem } from '../types';
-import { addPantryItem, deductPantryItem } from '../services/pantryService';
+import { AppView, UserProfile, Dish, DayPlan, AppState, PantryItem, AppConsent, CapturedRecipe } from '../types';
+import { addPantryItem, deductPantryItem, updatePantryItem } from '../services/pantryService';
 import { STORAGE_KEYS } from '../constants';
+import { safeLocalStorage, removeLocalItem } from '../utils/storage';
 
 // --- Auth Slice ---
 interface AuthSlice {
@@ -24,6 +25,19 @@ interface NavigationSlice {
 interface ProfileSlice {
     userProfile: UserProfile | null;
     setUserProfile: (profile: UserProfile | null) => void;
+}
+
+interface ConsentSlice {
+    consent: AppConsent;
+    setConsent: (consent: Partial<AppConsent>) => void;
+}
+
+interface SavedRecipeSlice {
+    savedRecipes: CapturedRecipe[];
+    setSavedRecipes: (recipes: CapturedRecipe[] | ((prev: CapturedRecipe[]) => CapturedRecipe[])) => void;
+    addSavedRecipe: (recipe: CapturedRecipe) => void;
+    updateSavedRecipe: (recipeId: string, recipe: CapturedRecipe) => void;
+    removeSavedRecipe: (recipeId: string) => void;
 }
 
 // --- Dishes Slice ---
@@ -51,6 +65,7 @@ interface PantrySlice {
     pantryStock: PantryItem[];
     setPantryStock: (stock: PantryItem[] | ((prev: PantryItem[]) => PantryItem[])) => void;
     togglePantryItem: (item: string) => void;
+    updatePantryItemById: (itemId: string, updates: Partial<PantryItem>) => void;
     clearPantry: () => void;
 }
 
@@ -65,10 +80,22 @@ interface UISlice {
 }
 
 // --- Combined Store ---
-export type AppStore = AuthSlice & NavigationSlice & ProfileSlice & DishesSlice & PlannerSlice & PantrySlice & UISlice & {
+export type AppStore = AuthSlice & NavigationSlice & ProfileSlice & ConsentSlice & SavedRecipeSlice & DishesSlice & PlannerSlice & PantrySlice & UISlice & {
     // Bulk operations for cloud sync
     hydrateFromCloud: (state: AppState) => void;
     getAppState: () => AppState;
+};
+
+const redactProfileForPersistence = (profile: UserProfile | null): UserProfile | null => {
+    if (!profile) return null;
+    return {
+        ...profile,
+        allergenNotes: '',
+        conditionNotes: '',
+        healthReportSummary: '',
+        additionalNotes: '',
+        biometrics: undefined,
+    };
 };
 
 export const useStore = create<AppStore>()(
@@ -89,6 +116,31 @@ export const useStore = create<AppStore>()(
             // --- Profile ---
             userProfile: null,
             setUserProfile: (profile) => set({ userProfile: profile }),
+
+            // --- Consent ---
+            consent: {
+                aiProcessing: false,
+                cloudSync: false,
+                source: 'web',
+            },
+            setConsent: (consent) => set((state) => ({ consent: { ...state.consent, ...consent } })),
+
+            // --- Saved Recipes ---
+            savedRecipes: [],
+            setSavedRecipes: (recipes) =>
+                set((state) => ({
+                    savedRecipes: typeof recipes === 'function' ? recipes(state.savedRecipes) : recipes,
+                })),
+            addSavedRecipe: (recipe) =>
+                set((state) => ({ savedRecipes: [recipe, ...state.savedRecipes] })),
+            updateSavedRecipe: (recipeId, recipe) =>
+                set((state) => ({
+                    savedRecipes: state.savedRecipes.map((current) => current.id === recipeId ? recipe : current),
+                })),
+            removeSavedRecipe: (recipeId) =>
+                set((state) => ({
+                    savedRecipes: state.savedRecipes.filter((recipe) => recipe.id !== recipeId),
+                })),
 
             // --- Dishes ---
             availableDishes: [],
@@ -132,6 +184,10 @@ export const useStore = create<AppStore>()(
                     }
                 }),
             clearPantry: () => set({ pantryStock: [] }),
+            updatePantryItemById: (itemId, updates) =>
+                set((state) => ({
+                    pantryStock: updatePantryItem(state.pantryStock, itemId, updates),
+                })),
 
             // --- UI ---
             modifyingDish: null,
@@ -145,11 +201,11 @@ export const useStore = create<AppStore>()(
             hydrateFromCloud: (cloudState) =>
                 set({
                     userProfile: cloudState.profile,
-                    approvedDishes: cloudState.approvedDishes,
-                    weeklyPlan: cloudState.weeklyPlan,
-                    pantryStock: cloudState.pantryStock,
-                    view: AppView.Swipe,
-                }),
+                approvedDishes: cloudState.approvedDishes,
+                weeklyPlan: cloudState.weeklyPlan,
+                pantryStock: cloudState.pantryStock,
+                view: AppView.Planner,
+            }),
             getAppState: () => {
                 const state = get();
                 return {
@@ -162,20 +218,22 @@ export const useStore = create<AppStore>()(
         }),
         {
             name: STORAGE_KEYS.PROFILE, // Key for localStorage
-            storage: createJSONStorage(() => localStorage),
+            storage: createJSONStorage(() => safeLocalStorage),
             partialize: (state) => ({
-                userProfile: state.userProfile,
+                userProfile: redactProfileForPersistence(state.userProfile),
                 // AGGRESSIVE CLAMP: Only keep last 20 approved dishes to prevent quota bomb
                 approvedDishes: state.approvedDishes.slice(-20),
                 // Only keep actual current swipe deck, max 5 items
                 availableDishes: state.availableDishes.slice(0, 5),
                 weeklyPlan: state.weeklyPlan,
                 pantryStock: state.pantryStock,
+                consent: state.consent,
+                savedRecipes: state.savedRecipes,
             }),
             onRehydrateStorage: () => (state, error) => {
                 if (error) {
                     console.error('[useStore] Rehydration Failed:', error);
-                    localStorage.removeItem(STORAGE_KEYS.PROFILE); // Emergency self-heal
+                    removeLocalItem(STORAGE_KEYS.PROFILE); // Emergency self-heal
                 } else {
                     console.log('[useStore] Rehydrated from localStorage');
                 }
@@ -183,3 +241,4 @@ export const useStore = create<AppStore>()(
         }
     )
 );
+

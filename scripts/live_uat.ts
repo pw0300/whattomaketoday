@@ -51,8 +51,16 @@ async function runUAT() {
                 continue;
             }
 
-            const btnRegex = /Next|Get Started|Continue|Enter Kitchen|Start Free|Launch App/i;
-            const nextBtn = page.getByRole('button', { name: btnRegex }).or(page.getByRole('link', { name: btnRegex }));
+            // Custom logic for Name Input Step
+            const nameInput = page.getByPlaceholder(/Enter your name/i);
+            if (await nameInput.isVisible()) {
+                console.log(`   [Onboarding] Entering name...`);
+                await nameInput.fill('Tester');
+            }
+
+            const btnRegex = /Next|Get Started|Continue|Enter Kitchen|Start Free|Launch App|Let's Get Cooking/i;
+            // Also look for elements containing the text "Let's Get Cooking" directly
+            const nextBtn = page.getByRole('button', { name: btnRegex }).or(page.getByRole('link', { name: btnRegex })).or(page.getByText(/Let's Get Cooking/i));
 
             if (await nextBtn.first().isVisible()) {
                 console.log(`   [Onboarding] Clicking ${await nextBtn.first().innerText()}...`);

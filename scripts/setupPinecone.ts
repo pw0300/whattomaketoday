@@ -10,7 +10,7 @@ const __dirname = path.dirname(__filename);
 dotenv.config({ path: path.resolve(__dirname, '../.env') });
 
 const apiKey = process.env.PINECONE_API_KEY;
-const indexName = "tadkasync-main";
+const indexName = process.env.PINECONE_INDEX_NAME || "tadkasync-main";
 
 async function setup() {
     if (!apiKey) {
@@ -29,11 +29,16 @@ async function setup() {
         if (exists) {
             console.log(`✅ Index '${indexName}' already exists.`);
             console.log(exists);
+            const currentDimension = (exists as any).dimension;
+            if (currentDimension && currentDimension !== 3072) {
+                console.warn(`Index dimension mismatch. Expected 3072, found ${currentDimension}.`);
+                console.warn("Delete and recreate the index (data will be lost), then re-ingest embeddings.");
+            }
         } else {
             console.log(`⚠️ Index '${indexName}' not found. Creating...`);
             await pc.createIndex({
                 name: indexName,
-                dimension: 768, // Gemini text-embedding-004
+                dimension: 3072, // gemini-embedding-001
                 metric: 'cosine',
                 spec: {
                     serverless: {

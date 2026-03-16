@@ -1,0 +1,17 @@
+export 'firebase_service.dart';
+export 'gemini_service.dart';
+export 'analytics_service.dart';
+export 'local_store.dart';
+export 'calendar_service.dart';
+export 'notification_service.dart';
+export 'home_widget_service.dart';
+export 'health_service.dart';
+export 'perf_profiler.dart';
+export 'instrumented_http_client.dart';
+export 'consent_service.dart';
+export 'sync_outbox_service.dart';
+export 'recommendation_config_service.dart';
+export 'recommendation_feedback_service.dart';
+export 'recommendation_trace_service.dart';
+export 'profile_nudge_service.dart';
+export 'health_condition_plan_service.dart';

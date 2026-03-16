@@ -8,9 +8,9 @@
  */
 
 import { Dish, UserProfile } from '../types';
+import { getCachedDishes } from './geminiService';
 
-// Refactored to dynamic imports for environment safety and bundle size
-const loadGeminiService = async () => await import('./geminiService');
+// Selective dynamic imports for heavier optional services
 const loadPersonaService = async () => {
     const { personaService } = await import('./personaService');
     return personaService;
@@ -71,7 +71,6 @@ class StreamingResponseService {
             // Fill from Firebase cache if needed
             if (tier1Dishes.length < 3) {
                 const needed = 3 - tier1Dishes.length;
-                const { getCachedDishes } = await loadGeminiService();
                 const cached = await getCachedDishes(needed, userProfile);
                 tier1Dishes = [...tier1Dishes, ...cached];
             }
@@ -114,8 +113,17 @@ class StreamingResponseService {
             } else {
                 // For returning users, use semantic search with profile context
                 const pineconeService = await loadPineconeService();
+                const { contextManager } = await import('./contextManagerService');
+                const memoryContext = contextManager.getCondensedMemory()?.summary || '';
                 const queryText = `${userProfile.cuisines.join(' ')} ${userProfile.dietaryPreference} dishes`;
-                const similar = await pineconeService.hybridSearch(queryText, 'dishes', { topK: 5 });
+                const similar = await pineconeService.hybridSearch(queryText, 'dishes', {
+                    topK: 5,
+                    rerank: {
+                        profile: userProfile,
+                        sessionContext: memoryContext,
+                        query: queryText
+                    }
+                });
                 tier2Dishes = similar
                     .filter(m => m.score && m.score > 0.8)
                     .map(m => m.metadata as unknown as Dish)
@@ -123,7 +131,6 @@ class StreamingResponseService {
             }
 
             // Deduplicate with Tier 1
-            const { getCachedDishes } = await loadGeminiService();
             const tier1Names = new Set((await getCachedDishes(10, userProfile)).map(d => d.name));
             tier2Dishes = tier2Dishes.filter(d => !tier1Names.has(d.name));
 

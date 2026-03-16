@@ -12,6 +12,7 @@ const mockDish = (name: string, ingredients: Ingredient[]): Dish => ({
 const mockPlan = (dishes: Dish[]): DayPlan[] => {
     return dishes.map((d, i) => ({
         day: `Day ${i}`,
+        breakfast: null,
         lunch: d,
         dinner: null
     }));

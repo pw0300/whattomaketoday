@@ -112,7 +112,7 @@ async function runEval() {
     console.log(`Testing ${MOCK_PROFILES.length} onboarding profile variations\n`);
 
     // Dynamic import to allow dotenv to load first
-    const { buildRecipePrompt, buildConstraintPrompt, buildSeededRecipePrompt, METADATA_DISH_SCHEMA, isValidDish } = await import("../services/geminiService.ts");
+    const { buildRecipePrompt, buildDynamicConstraintPrompt, buildSeededRecipePrompt, METADATA_DISH_SCHEMA, isValidDish } = await import("../services/geminiService.ts");
 
     const results: any[] = [];
     const latencies: number[] = [];
@@ -131,8 +131,8 @@ async function runEval() {
     console.log("--- Phase 1: Onboarding Profile Variations ---");
     for (let i = 0; i < BATCH_SIZE; i++) {
         const profile = MOCK_PROFILES[i];
-        const constraints = buildConstraintPrompt(profile);
-        const prompt = buildRecipePrompt(constraints, profile.cuisines);
+        const constraints = await buildDynamicConstraintPrompt(profile);
+        const prompt = await buildRecipePrompt(constraints, profile.cuisines);
 
         console.log(`\n[${profile.name}] Testing...`);
         console.log(`   Constraints: ${constraints.slice(0, 80)}...`);
@@ -239,15 +239,15 @@ async function runEval() {
     ];
 
     let kgTestsPassed = 0;
-    kgTests.forEach(test => {
-        const context = knowledgeGraph.getRelevantSafetyContext(test.allergens, test.conditions);
+    for (const test of kgTests) {
+        const context = await knowledgeGraph.getRelevantSafetyContext(test.allergens, test.conditions);
         if (context.includes(test.shouldContain)) {
             console.log(`   ✓ ${test.allergens.join(",") || test.conditions.join(",")} → Contains "${test.shouldContain}"`);
             kgTestsPassed++;
         } else {
             console.log(`   ❌ Missing "${test.shouldContain}" in context`);
         }
-    });
+    }
     console.log(`   KG Safety: ${kgTestsPassed}/${kgTests.length} passed`);
 
     // 3c. Grocery Aggregation Test (Mock)

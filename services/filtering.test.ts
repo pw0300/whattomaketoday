@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect } from 'vitest';
 import { knowledgeGraph, IngredientNode } from './knowledgeGraphService';
 import { Allergen } from '../types';
 
@@ -8,7 +8,7 @@ describe('Knowledge Graph - Filtering & Safety', () => {
     // --- isDishContextSafe Tests ---
     describe('isDishContextSafe', () => {
 
-        it('should pass safe dish with no allergens', () => {
+        it('should pass safe dish with no allergens', async () => {
             const safeDish = {
                 ingredients: [
                     { name: 'Chicken', category: 'Protein' },
@@ -17,10 +17,10 @@ describe('Knowledge Graph - Filtering & Safety', () => {
                 ]
             };
             const userAllergens: Allergen[] = [Allergen.Dairy];
-            expect(knowledgeGraph.isDishContextSafe(safeDish, userAllergens)).toBe(true);
+            expect(await knowledgeGraph.isDishContextSafe(safeDish, userAllergens)).toBe(true);
         });
 
-        it('should block dish with dairy ingredient for Dairy allergy', () => {
+        it('should block dish with dairy ingredient for Dairy allergy', async () => {
             const unsafeDish = {
                 ingredients: [
                     { name: 'Paneer', category: 'Dairy' },
@@ -28,10 +28,10 @@ describe('Knowledge Graph - Filtering & Safety', () => {
                 ]
             };
             const userAllergens: Allergen[] = [Allergen.Dairy];
-            expect(knowledgeGraph.isDishContextSafe(unsafeDish, userAllergens)).toBe(false);
+            expect(await knowledgeGraph.isDishContextSafe(unsafeDish, userAllergens)).toBe(false);
         });
 
-        it('should block dish with Gluten ingredient for Gluten allergy', () => {
+        it('should block dish with Gluten ingredient for Gluten allergy', async () => {
             const unsafeDish = {
                 ingredients: [
                     { name: 'Atta', category: 'Pantry' },
@@ -40,13 +40,13 @@ describe('Knowledge Graph - Filtering & Safety', () => {
             };
             const userAllergens: Allergen[] = [Allergen.Gluten];
             // Atta (wheat flour) should contain Gluten
-            const result = knowledgeGraph.isDishContextSafe(unsafeDish, userAllergens);
+            const result = await knowledgeGraph.isDishContextSafe(unsafeDish, userAllergens);
             // If Atta is in the KG with Gluten allergen, should be false
             // If not in KG, it passes (unknown ingredients pass by default)
             expect(typeof result).toBe('boolean');
         });
 
-        it('should pass dish when user has no allergens', () => {
+        it('should pass dish when user has no allergens', async () => {
             const anyDish = {
                 ingredients: [
                     { name: 'Paneer', category: 'Dairy' },
@@ -54,16 +54,16 @@ describe('Knowledge Graph - Filtering & Safety', () => {
                 ]
             };
             const userAllergens: Allergen[] = [];
-            expect(knowledgeGraph.isDishContextSafe(anyDish, userAllergens)).toBe(true);
+            expect(await knowledgeGraph.isDishContextSafe(anyDish, userAllergens)).toBe(true);
         });
 
-        it('should handle empty ingredients list', () => {
+        it('should handle empty ingredients list', async () => {
             const emptyDish = { ingredients: [] };
             const userAllergens: Allergen[] = [Allergen.Dairy];
-            expect(knowledgeGraph.isDishContextSafe(emptyDish, userAllergens)).toBe(true);
+            expect(await knowledgeGraph.isDishContextSafe(emptyDish, userAllergens)).toBe(true);
         });
 
-        it('should handle multiple allergens', () => {
+        it('should handle multiple allergens', async () => {
             const mixedDish = {
                 ingredients: [
                     { name: 'Chicken', category: 'Protein' },
@@ -71,15 +71,15 @@ describe('Knowledge Graph - Filtering & Safety', () => {
                 ]
             };
             const userAllergens: Allergen[] = [Allergen.Dairy, Allergen.Nuts, Allergen.Gluten];
-            expect(knowledgeGraph.isDishContextSafe(mixedDish, userAllergens)).toBe(true);
+            expect(await knowledgeGraph.isDishContextSafe(mixedDish, userAllergens)).toBe(true);
         });
     });
 
     // --- suggestDishes Tests ---
     describe('suggestDishes', () => {
 
-        it('should return dishes matching Vegetarian preference', () => {
-            const suggestions = knowledgeGraph.suggestDishes({
+        it('should return dishes matching Vegetarian preference', async () => {
+            const suggestions = await knowledgeGraph.suggestDishes({
                 dietaryPreference: 'Vegetarian',
                 allergens: [],
                 cuisines: []
@@ -90,8 +90,8 @@ describe('Knowledge Graph - Filtering & Safety', () => {
             });
         });
 
-        it('should filter out dishes with user allergens', () => {
-            const suggestions = knowledgeGraph.suggestDishes({
+        it('should filter out dishes with user allergens', async () => {
+            const suggestions = await knowledgeGraph.suggestDishes({
                 dietaryPreference: 'Any',
                 allergens: [Allergen.Dairy],
                 cuisines: []
@@ -101,14 +101,14 @@ describe('Knowledge Graph - Filtering & Safety', () => {
             expect(Array.isArray(suggestions)).toBe(true);
         });
 
-        it('should prioritize dishes matching user cuisines', () => {
-            const suggestionsWithCuisine = knowledgeGraph.suggestDishes({
+        it('should prioritize dishes matching user cuisines', async () => {
+            const suggestionsWithCuisine = await knowledgeGraph.suggestDishes({
                 dietaryPreference: 'Any',
                 allergens: [],
                 cuisines: ['Indian']
             });
 
-            const suggestionsWithoutCuisine = knowledgeGraph.suggestDishes({
+            const suggestionsWithoutCuisine = await knowledgeGraph.suggestDishes({
                 dietaryPreference: 'Any',
                 allergens: [],
                 cuisines: []
@@ -119,8 +119,8 @@ describe('Knowledge Graph - Filtering & Safety', () => {
             expect(Array.isArray(suggestionsWithoutCuisine)).toBe(true);
         });
 
-        it('should return array for Non-Vegetarian preference', () => {
-            const suggestions = knowledgeGraph.suggestDishes({
+        it('should return array for Non-Vegetarian preference', async () => {
+            const suggestions = await knowledgeGraph.suggestDishes({
                 dietaryPreference: 'Non-Vegetarian',
                 allergens: [],
                 cuisines: []
@@ -128,8 +128,8 @@ describe('Knowledge Graph - Filtering & Safety', () => {
             expect(Array.isArray(suggestions)).toBe(true);
         });
 
-        it('should handle empty profile gracefully', () => {
-            const suggestions = knowledgeGraph.suggestDishes({
+        it('should handle empty profile gracefully', async () => {
+            const suggestions = await knowledgeGraph.suggestDishes({
                 dietaryPreference: 'Any',
                 allergens: [],
                 cuisines: []
@@ -141,7 +141,7 @@ describe('Knowledge Graph - Filtering & Safety', () => {
     // --- Ingredient Learning Tests ---
     describe('learnFromDish', () => {
 
-        it('should learn new exotic ingredients', () => {
+        it('should learn new exotic ingredients', async () => {
             const exoticDish = {
                 ingredients: [
                     { name: 'Dragon Fruit Exotic', category: 'Produce' }
@@ -149,38 +149,38 @@ describe('Knowledge Graph - Filtering & Safety', () => {
             };
 
             // Before learning
-            expect(knowledgeGraph.validateIngredient('Dragon Fruit Exotic')).toBe(false);
+            expect(await knowledgeGraph.validateIngredient('Dragon Fruit Exotic')).toBe(false);
 
             // Learn
-            knowledgeGraph.learnFromDish(exoticDish);
+            await knowledgeGraph.learnFromDish(exoticDish);
 
             // After learning
-            expect(knowledgeGraph.validateIngredient('Dragon Fruit Exotic')).toBe(true);
-            const learned = knowledgeGraph.getIngredient('Dragon Fruit Exotic');
+            expect(await knowledgeGraph.validateIngredient('Dragon Fruit Exotic')).toBe(true);
+            const learned = await knowledgeGraph.getIngredient('Dragon Fruit Exotic');
             expect(learned?.tier).toBe('Exotic');
         });
 
-        it('should infer Nut allergen from "nut" keyword', () => {
+        it('should infer Nut allergen from "nut" keyword', async () => {
             const nutDish = {
                 ingredients: [
                     { name: 'Macadamia Nut Butter Test', category: 'Protein' }
                 ]
             };
 
-            knowledgeGraph.learnFromDish(nutDish);
-            const learned = knowledgeGraph.getIngredient('Macadamia Nut Butter Test');
+            await knowledgeGraph.learnFromDish(nutDish);
+            const learned = await knowledgeGraph.getIngredient('Macadamia Nut Butter Test');
             expect(learned?.allergens).toContain(Allergen.Nuts);
         });
 
-        it('should infer Dairy allergen from "cheese" keyword', () => {
+        it('should infer Dairy allergen from "cheese" keyword', async () => {
             const cheeseDish = {
                 ingredients: [
                     { name: 'Aged Gouda Cheese Test', category: 'Dairy' }
                 ]
             };
 
-            knowledgeGraph.learnFromDish(cheeseDish);
-            const learned = knowledgeGraph.getIngredient('Aged Gouda Cheese Test');
+            await knowledgeGraph.learnFromDish(cheeseDish);
+            const learned = await knowledgeGraph.getIngredient('Aged Gouda Cheese Test');
             expect(learned?.allergens).toContain(Allergen.Dairy);
         });
     });
@@ -188,21 +188,21 @@ describe('Knowledge Graph - Filtering & Safety', () => {
     // --- Ingredient Validation Tests ---
     describe('validateIngredient', () => {
 
-        it('should validate known common ingredients', () => {
-            expect(knowledgeGraph.validateIngredient('Paneer')).toBe(true);
-            expect(knowledgeGraph.validateIngredient('Chicken')).toBe(true);
-            expect(knowledgeGraph.validateIngredient('Rice')).toBe(true);
+        it('should validate known common ingredients', async () => {
+            expect(await knowledgeGraph.validateIngredient('Paneer')).toBe(true);
+            expect(await knowledgeGraph.validateIngredient('Chicken')).toBe(true);
+            expect(await knowledgeGraph.validateIngredient('Rice')).toBe(true);
         });
 
-        it('should return false for unknown ingredients', () => {
-            expect(knowledgeGraph.validateIngredient('Unobtainium')).toBe(false);
-            expect(knowledgeGraph.validateIngredient('FakeIngredient123')).toBe(false);
+        it('should return false for unknown ingredients', async () => {
+            expect(await knowledgeGraph.validateIngredient('Unobtainium')).toBe(false);
+            expect(await knowledgeGraph.validateIngredient('FakeIngredient123')).toBe(false);
         });
 
-        it('should handle case-insensitive lookup', () => {
+        it('should handle case-insensitive lookup', async () => {
             // Depends on normalizeKey implementation
-            const lower = knowledgeGraph.validateIngredient('paneer');
-            const upper = knowledgeGraph.validateIngredient('PANEER');
+            const lower = await knowledgeGraph.validateIngredient('paneer');
+            const upper = await knowledgeGraph.validateIngredient('PANEER');
             // Both should return the same result
             expect(lower).toBe(upper);
         });
@@ -211,16 +211,16 @@ describe('Knowledge Graph - Filtering & Safety', () => {
     // --- hasAllergen Tests ---
     describe('hasAllergen', () => {
 
-        it('should detect Dairy allergen in Paneer', () => {
-            expect(knowledgeGraph.hasAllergen('Paneer', Allergen.Dairy)).toBe(true);
+        it('should detect Dairy allergen in Paneer', async () => {
+            expect(await knowledgeGraph.hasAllergen('Paneer', Allergen.Dairy)).toBe(true);
         });
 
-        it('should not detect Nuts in Chicken', () => {
-            expect(knowledgeGraph.hasAllergen('Chicken', Allergen.Nuts)).toBe(false);
+        it('should not detect Nuts in Chicken', async () => {
+            expect(await knowledgeGraph.hasAllergen('Chicken', Allergen.Nuts)).toBe(false);
         });
 
-        it('should return false for unknown ingredients', () => {
-            expect(knowledgeGraph.hasAllergen('UnknownFood', Allergen.Dairy)).toBe(false);
+        it('should return false for unknown ingredients', async () => {
+            expect(await knowledgeGraph.hasAllergen('UnknownFood', Allergen.Dairy)).toBe(false);
         });
     });
 });

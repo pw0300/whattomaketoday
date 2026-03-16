@@ -4,13 +4,14 @@ import { GoogleGenerativeAI } from '@google/generative-ai';
 import * as dotenv from 'dotenv';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import { ensureDishTags } from '../utils/tagUtils';
 
 // Setup Env
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 dotenv.config({ path: path.resolve(__dirname, '../.env') });
 
-const INDEX_NAME = "tadkasync-main";
+const INDEX_NAME = process.env.PINECONE_INDEX_NAME || "tadkasync-main";
 
 // --- Helpers ---
 const apiKey = process.env.GEMINI_API_KEY;
@@ -19,7 +20,7 @@ const genAI = apiKey ? new GoogleGenerativeAI(apiKey) : null;
 async function generateEmbedding(text: string): Promise<number[] | null> {
     if (!genAI) return null;
     try {
-        const model = genAI.getGenerativeModel({ model: "text-embedding-004" });
+        const model = genAI.getGenerativeModel({ model: "gemini-embedding-001" });
         const result = await model.embedContent(text);
         return result.embedding.values;
     } catch (e) {
@@ -74,7 +75,8 @@ async function ingest() {
 
         await Promise.all(batch.map(async (dish) => {
             // Construct rich text representation
-            const text = `Dish: ${dish.name}. Cuisine: ${dish.cuisine}. Description: ${dish.description}. Tags: ${dish.tags?.join(', ')}. Health: ${dish.healthTags?.join(', ')}.`;
+            const tags = ensureDishTags(dish);
+            const text = `Dish: ${dish.name}. Cuisine: ${dish.cuisine}. Description: ${dish.description}. Tags: ${tags.join(', ')}. Health: ${dish.healthTags?.join(', ')}.`;
 
             // Simple metadata flattening
             const metadata: any = {
@@ -86,7 +88,7 @@ async function ingest() {
             };
 
             // Add array fields if present
-            if (dish.tags) metadata.tags = dish.tags;
+            metadata.tags = tags;
             if (dish.healthTags) metadata.healthTags = dish.healthTags;
 
             const values = await generateEmbedding(text);

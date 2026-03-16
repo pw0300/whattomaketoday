@@ -7,6 +7,11 @@ functions/.env
 # Firebase credentials (NEVER commit)
 service-account.json
 *-service-account.json
+google-services.json
+GoogleService-Info.plist
+
+# Large binaries
+flutter.zip
 
 # Logs
 logs
@@ -25,3 +30,5 @@ logs
 # Local Netlify folder
 .netlify
 node_modules
+.firebase/
+.codex/

@@ -156,9 +156,10 @@ class KnowledgeGraphService {
      * LEARN: Extract new ingredients from a generated Dish
      * In a full implementation, this could write to a Firestore 'pending_ingredients' collection.
      */
-    learnFromDish(dish: { ingredients: { name: string, category: string }[] }) {
-        dish.ingredients.forEach(ing => {
-            if (!this.validateIngredient(ing.name)) {
+    async learnFromDish(dish: { ingredients: { name: string, category: string }[] }) {
+        for (const ing of dish.ingredients) {
+            const exists = await this.validateIngredient(ing.name);
+            if (!exists) {
                 // Determine inferred details (basic heuristic)
                 const inferredAllergen: Allergen[] = [];
                 if (ing.category === 'Dairy') inferredAllergen.push(Allergen.Dairy);
@@ -178,7 +179,7 @@ class KnowledgeGraphService {
                     nutritionProfile: 'unknown'
                 };
             }
-        });
+        }
     }
 
     /**

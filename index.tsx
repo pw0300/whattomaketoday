@@ -12,6 +12,16 @@ if (import.meta.env.PROD) {
   // Keep warn and error for critical telemetry
 }
 
+const scheduleIdle = (fn: () => void) => {
+  if (typeof window === 'undefined') return;
+  if ('requestIdleCallback' in window) {
+    (window as Window & { requestIdleCallback?: (cb: () => void) => void })
+      .requestIdleCallback?.(fn);
+  } else {
+    setTimeout(fn, 1);
+  }
+};
+
 const rootElement = document.getElementById('root');
 if (!rootElement) {
   throw new Error("Could not find root element to mount to");
@@ -27,3 +37,11 @@ root.render(
     </ErrorBoundary>
   </React.StrictMode>
 );
+
+scheduleIdle(() => {
+  import('./services/errorLoggingService')
+    .then(({ initGlobalErrorHandlers }) => initGlobalErrorHandlers())
+    .catch((error) => {
+      console.warn('[ErrorLog] init failed', error);
+    });
+});

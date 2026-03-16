@@ -1,12 +1,45 @@
-import React, { useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { collection, doc, setDoc, writeBatch } from 'firebase/firestore';
 import { db } from '../../services/firebaseService';
 import { Dish } from '../../types';
+import { onAuthStateChanged } from '../../services/firebaseService';
 
 export const DataSeeder: React.FC = () => {
     const [loading, setLoading] = useState(false);
     const [stats, setStats] = useState({ total: 0, success: 0, errors: 0 });
     const [log, setLog] = useState<string[]>([]);
+    const [adminAllowed, setAdminAllowed] = useState(!import.meta.env.PROD);
+    const [adminChecked, setAdminChecked] = useState(!import.meta.env.PROD);
+    const adminEmails = useMemo(() => {
+        const raw = import.meta.env.VITE_ADMIN_EMAILS || '';
+        return raw.split(',').map((email) => email.trim().toLowerCase()).filter(Boolean);
+    }, []);
+
+    useEffect(() => {
+        if (!import.meta.env.PROD) return undefined;
+        const unsub = onAuthStateChanged((user) => {
+            const email = user?.email?.toLowerCase() || '';
+            setAdminAllowed(Boolean(email && adminEmails.includes(email)));
+            setAdminChecked(true);
+        });
+        return () => unsub();
+    }, [adminEmails]);
+
+    if (!adminChecked) {
+        return (
+            <div className="p-6 bg-gray-900 text-white rounded-lg shadow-xl max-w-2xl mx-auto my-10 border border-gray-700">
+                <div className="text-sm text-gray-400">Checking permissions...</div>
+            </div>
+        );
+    }
+
+    if (!adminAllowed) {
+        return (
+            <div className="p-6 bg-gray-900 text-white rounded-lg shadow-xl max-w-2xl mx-auto my-10 border border-gray-700">
+                <div className="text-sm text-red-400">Not authorized to access this tool.</div>
+            </div>
+        );
+    }
 
     const handleFileUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
         const file = event.target.files?.[0];

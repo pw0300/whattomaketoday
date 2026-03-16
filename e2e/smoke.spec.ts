@@ -92,11 +92,11 @@ test.describe('Navigation', () => {
     });
 
     test('should show bottom navigation tabs', async ({ page }) => {
-        // Wait for hydration and main dashboard render
-        // The "Deck" tab is the default view
-        await expect(page.getByRole('button', { name: /Deck/i })).toBeVisible({ timeout: 15000 });
+        // Wait for hydration and main dashboard render.
+        // The first tab is labeled "Discover" in current UI (legacy test used "Deck").
+        await expect(page.getByRole('button', { name: /Deck|Discover/i })).toBeVisible({ timeout: 15000 });
 
-        const navButtons = page.getByRole('button', { name: /Deck|Plan|List|Pantry|Me/i });
+        const navButtons = page.getByRole('button', { name: /Deck|Discover|Plan|Shop|Pantry|Me/i });
         expect(await navButtons.count()).toBeGreaterThan(0);
     });
 });

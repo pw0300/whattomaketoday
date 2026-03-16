@@ -1,5 +1,6 @@
 import React, { Component, ErrorInfo, ReactNode } from 'react';
 import { ShieldAlert, RefreshCw } from 'lucide-react';
+import { clearLocalStorage, clearSessionStorage } from '../utils/storage';
 
 interface Props {
     children: ReactNode;
@@ -22,6 +23,17 @@ class ErrorBoundary extends Component<Props, State> {
 
     public componentDidCatch(error: Error, errorInfo: ErrorInfo) {
         console.error("Uncaught error:", error, errorInfo);
+        import('../services/errorLoggingService')
+            .then(({ logClientError }) => {
+                logClientError(error, {
+                    type: 'react',
+                    source: 'ErrorBoundary',
+                    componentStack: errorInfo.componentStack
+                });
+            })
+            .catch((err) => {
+                console.warn('[ErrorBoundary] Failed to load error logger', err);
+            });
     }
 
     public render() {
@@ -50,13 +62,13 @@ class ErrorBoundary extends Component<Props, State> {
 
                         <button
                             onClick={() => {
-                                localStorage.clear();
-                                sessionStorage.clear();
+                                clearLocalStorage();
+                                clearSessionStorage();
                                 window.location.reload();
                             }}
                             onTouchEnd={() => {
-                                localStorage.clear();
-                                sessionStorage.clear();
+                                clearLocalStorage();
+                                clearSessionStorage();
                                 window.location.reload();
                             }}
                             className="w-full text-xs font-mono text-gray-500 hover:text-red-600 underline py-2 uppercase tracking-widest"

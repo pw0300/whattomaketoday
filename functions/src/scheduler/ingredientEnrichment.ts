@@ -1,12 +1,9 @@
-import * as functions from "firebase-functions";
+import * as functions from "firebase-functions/v1";
 import * as admin from "firebase-admin";
 import { GoogleGenerativeAI } from "@google/generative-ai";
+import { geminiApiKey } from "../config";
 
 const db = admin.firestore();
-
-// Configuration
-const GEMINI_API_KEY = process.env.GEMINI_API_KEY || process.env.VITE_GEMINI_API_KEY || functions.config().gemini?.key;
-const genAI = new GoogleGenerativeAI(GEMINI_API_KEY || "");
 
 interface IngredientMetadata {
     category: 'Produce' | 'Protein' | 'Dairy' | 'Pantry' | 'Spices' | 'Other';
@@ -19,10 +16,13 @@ interface IngredientMetadata {
 export const analyzeNewIngredients = async (context: functions.EventContext) => {
     console.log("[Cron] Starting Daily Ingredient Enrichment...");
 
-    if (!GEMINI_API_KEY) {
+    const apiKey = geminiApiKey.value();
+    if (!apiKey) {
         console.error("Missing Gemini API Key. Aborting.");
         return;
     }
+
+    const genAI = new GoogleGenerativeAI(apiKey);
 
     // 1. Get recipes added in the last 24 hours
     const yesterday = new Date();
@@ -73,11 +73,11 @@ export const analyzeNewIngredients = async (context: functions.EventContext) => 
     const BATCH_SIZE = 10;
     for (let i = 0; i < unknownIngredients.length; i += BATCH_SIZE) {
         const batch = unknownIngredients.slice(i, i + BATCH_SIZE);
-        await enrichBatch(batch);
+        await enrichBatch(batch, genAI);
     }
 };
 
-async function enrichBatch(ingredients: string[]) {
+async function enrichBatch(ingredients: string[], genAI: GoogleGenerativeAI) {
     const model = genAI.getGenerativeModel({ model: "gemini-2.0-flash" }); // Use stable model
 
     const prompt = `

@@ -23,31 +23,31 @@ interface ModelConfig {
 
 const MODEL_CONFIGS: Record<TaskType, ModelConfig> = {
     feed: {
-        model: 'gemini-2.0-flash',
+        model: 'gemini-2.5-flash',      // Migrated from deprecated 2.0-flash
         maxOutputTokens: 300,
         temperature: 0.4,
         description: 'Fast generation for swipe deck'
     },
     enrich: {
-        model: 'gemini-2.0-flash',
-        maxOutputTokens: 500,
+        model: 'gemini-2.5-flash',      // Migrated from deprecated 2.0-flash
+        maxOutputTokens: 900,
         temperature: 0.3,
         description: 'Dish hydration (Standard JSON)'
     },
     cook: {
-        model: 'gemini-3-flash-preview',
+        model: 'gemini-2.5-flash',      // Using flash with thinking for complex constraints
         maxOutputTokens: 4000,
         temperature: 0.3,
         description: 'Reasoning model for complex constraints'
     },
     analyze: {
-        model: 'gemini-2.0-flash',
+        model: 'gemini-2.5-flash',      // Migrated from deprecated 2.0-flash
         maxOutputTokens: 1500,
         temperature: 0.2,
         description: 'Multimodal analysis'
     },
     embed: {
-        model: 'text-embedding-004',
+        model: 'gemini-embedding-001',
         maxOutputTokens: 0,
         temperature: 0,
         description: 'Text embeddings'
@@ -55,11 +55,27 @@ const MODEL_CONFIGS: Record<TaskType, ModelConfig> = {
 };
 
 /**
- * Select optimal model based on task type.
+ * Calculate profile complexity for model routing.
+ * High complexity = use standard model.
  */
-export function selectModel(taskType: TaskType): ModelConfig {
-    const config = MODEL_CONFIGS[taskType];
-    console.debug(`[ModelSelect] Task: ${taskType} → Model: ${config.model}`);
+export function calculateComplexity(profile: { allergens?: string[]; dietaryPreference?: string }): 'low' | 'medium' | 'high' {
+    const allergenCount = profile.allergens?.length || 0;
+    const strictDiets = ['Keto', 'Paleo', 'Vegan'];
+    const isStrictDiet = strictDiets.includes(profile.dietaryPreference || '');
+
+    if (allergenCount >= 3 || (allergenCount >= 2 && isStrictDiet)) return 'high';
+    if (allergenCount >= 1 || isStrictDiet) return 'medium';
+    return 'low';
+}
+
+/**
+ * Select optimal model based on task type and optional complexity.
+ */
+export function selectModel(taskType: TaskType, complexity?: 'low' | 'medium' | 'high'): ModelConfig {
+    const config = { ...MODEL_CONFIGS[taskType] };
+
+    console.debug(`[ModelSelect] Task: ${taskType} -> Model: ${config.model}`);
+
     return config;
 }
 
@@ -302,7 +318,7 @@ interface TokenBudget {
 
 const TOKEN_BUDGETS: Record<TaskType, TokenBudget> = {
     feed: { maxInputTokens: 500, maxOutputTokens: 300 },
-    enrich: { maxInputTokens: 800, maxOutputTokens: 500 },
+    enrich: { maxInputTokens: 800, maxOutputTokens: 900 },
     cook: { maxInputTokens: 8000, maxOutputTokens: 4000 },
     analyze: { maxInputTokens: 2000, maxOutputTokens: 1500 },
     embed: { maxInputTokens: 2000, maxOutputTokens: 0 }

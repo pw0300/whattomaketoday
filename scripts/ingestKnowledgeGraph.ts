@@ -11,7 +11,7 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 dotenv.config({ path: path.resolve(__dirname, '../.env') });
 
-const INDEX_NAME = "tadkasync-main";
+const INDEX_NAME = process.env.PINECONE_INDEX_NAME || "tadkasync-main";
 
 // Local Embedding Helper
 const apiKey = process.env.GEMINI_API_KEY;
@@ -23,7 +23,7 @@ async function generateEmbedding(text: string): Promise<number[] | null> {
         return null;
     }
     try {
-        const model = genAI.getGenerativeModel({ model: "text-embedding-004" });
+        const model = genAI.getGenerativeModel({ model: "gemini-embedding-001" });
         const result = await model.embedContent(text);
         return result.embedding.values;
     } catch (e) {

@@ -1,4 +1,4 @@
-import { adminDb } from '../lib/firebase-admin';
+import { adminDb } from './firebase-admin-helper';
 
 async function verifyAdminAccess() {
     console.log('Verifying Firebase Admin Access...');

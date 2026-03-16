@@ -1,5 +1,7 @@
 import { Dish } from '../types';
+import { secureGenerate } from './geminiService';
 import { estimateTokens } from '../utils/tokenUtils';
+import { getLocalJSON, setLocalJSON } from '../utils/storage';
 
 export interface SessionEvent {
     type: 'swipe_right' | 'swipe_left' | 'swipe_up' | 'search' | 'cook' | 'view_details';
@@ -40,14 +42,10 @@ class ContextManagerService {
         console.log(`[ContextManager] Session initialized: ${this.currentSession.sessionId}`);
 
         // Load condensed memory from LocalStorage
-        try {
-            const savedMemory = localStorage.getItem('tadka_brain_memory');
-            if (savedMemory) {
-                this.condensedMemory = JSON.parse(savedMemory);
-                console.log("[ContextManager] AI Memory restored.");
-            }
-        } catch (e) {
-            console.warn("[ContextManager] Failed to restore memory", e);
+        const savedMemory = getLocalJSON<CondensedMemory | null>('tadka_brain_memory', null);
+        if (savedMemory) {
+            this.condensedMemory = savedMemory;
+            console.log("[ContextManager] AI Memory restored.");
         }
     }
 
@@ -68,7 +66,7 @@ class ContextManagerService {
 
     setCondensedMemory(memory: CondensedMemory) {
         this.condensedMemory = memory;
-        localStorage.setItem('tadka_brain_memory', JSON.stringify(memory));
+        setLocalJSON('tadka_brain_memory', memory);
     }
 
     getCondensedMemory(): CondensedMemory | null {
@@ -133,7 +131,6 @@ class ContextManagerService {
             Focus on flavor patterns, cuisines, and dislikes.
             Return JSON: { summary: "string", affinities: {"Cuisine": 0.0-1.0}, avoidPatterns: ["string"] }`;
 
-            const { secureGenerate } = await import('./geminiService');
             const summarySchema = {
                 type: 6, // SchemaType.OBJECT
                 properties: {

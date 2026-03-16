@@ -1,0 +1,5 @@
+# Copy this file to android/key.properties and replace placeholders before release builds.
+storeFile=upload-keystore.jks
+storePassword=REPLACE_WITH_STORE_PASSWORD
+keyAlias=upload
+keyPassword=REPLACE_WITH_KEY_PASSWORD

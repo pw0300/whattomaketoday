@@ -86,7 +86,7 @@ const runBenchmark = async () => {
             console.log(`   - Dish: ${dishes[0].name} (${dishes[0].id})`);
         }
     } catch (e) {
-        console.warn("   - Skipped (requires Pinecone/Env setup):", e.message);
+        console.warn("   - Skipped (requires Pinecone/Env setup):", (e as Error).message);
     }
 
     console.log('\n' + '='.repeat(50));

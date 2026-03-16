@@ -1,9 +1,9 @@
 
 import 'dotenv/config';
 import { generateNewDishes } from '../services/geminiService';
-import { UserProfile } from '../types';
+import { UserProfile, Allergen } from '../types';
 
-// Mock localStorage for Node environment to prevent crashes in contextManager
+// Mock localStorage
 if (typeof localStorage === 'undefined') {
     (global as any).localStorage = {
         getItem: () => null,
@@ -21,9 +21,14 @@ const PROFILES: Record<string, UserProfile> = {
         allergens: [],
         cuisines: ['Italian'],
         conditions: [],
-        email: 'test@test.com',
-        preferences: { likes: [], dislikes: [] },
-        onboardingCompleted: true
+        isOnboarded: true,
+        allergenNotes: '',
+        conditionNotes: '',
+        customNotes: '',
+        cuisineNotes: '',
+        dailyTargets: { protein: 50, carbs: 200, fat: 60, calories: 2000 },
+        dislikedDishes: [],
+        likedDishes: []
     },
     'Keto Indian': {
         uid: 'test_keto',
@@ -32,9 +37,14 @@ const PROFILES: Record<string, UserProfile> = {
         allergens: [],
         cuisines: ['Indian'],
         conditions: [],
-        email: 'test@test.com',
-        preferences: { likes: [], dislikes: [] },
-        onboardingCompleted: true
+        isOnboarded: true,
+        allergenNotes: '',
+        conditionNotes: '',
+        customNotes: '',
+        cuisineNotes: '',
+        dailyTargets: { protein: 50, carbs: 200, fat: 60, calories: 2000 },
+        dislikedDishes: [],
+        likedDishes: []
     },
     'High Protein Mexican': {
         uid: 'test_protein',
@@ -43,20 +53,30 @@ const PROFILES: Record<string, UserProfile> = {
         allergens: [],
         cuisines: ['Mexican'],
         conditions: [],
-        email: 'test@test.com',
-        preferences: { likes: [], dislikes: [] },
-        onboardingCompleted: true
+        isOnboarded: true,
+        allergenNotes: '',
+        conditionNotes: '',
+        customNotes: '',
+        cuisineNotes: '',
+        dailyTargets: { protein: 50, carbs: 200, fat: 60, calories: 2000 },
+        dislikedDishes: [],
+        likedDishes: []
     },
     'Gluten Free American': {
         uid: 'test_gf',
         name: 'GF Tester',
         dietaryPreference: 'Gluten-Free',
-        allergens: ['Gluten'],
+        allergens: [Allergen.Gluten],
         cuisines: ['American'],
         conditions: [],
-        email: 'test@test.com',
-        preferences: { likes: [], dislikes: [] },
-        onboardingCompleted: true
+        isOnboarded: true,
+        allergenNotes: '',
+        conditionNotes: '',
+        customNotes: '',
+        cuisineNotes: '',
+        dailyTargets: { protein: 50, carbs: 200, fat: 60, calories: 2000 },
+        dislikedDishes: [],
+        likedDishes: []
     }
 };
 
@@ -70,7 +90,6 @@ const runQualityCheck = async () => {
             console.log(`   Constraint: ${profile.dietaryPreference} + ${profile.cuisines.join(', ')}`);
 
             const start = Date.now();
-            // Generate 2 dishes per profile
             const dishes = await generateNewDishes(2, profile, 'Explorer', profile.uid);
             const duration = Date.now() - start;
 
@@ -85,20 +104,14 @@ const runQualityCheck = async () => {
                 console.log(`      Tags: [${dish.tags?.join(', ')}]`);
                 console.log(`      Macros: Cal: ${dish.macros?.calories}, P: ${dish.macros?.protein}, Crb: ${dish.macros?.carbs}, Fat: ${dish.macros?.fat}`);
 
-                // Basic Validation Logic
                 const violations: string[] = [];
 
-                // Keto Check
                 if (profile.dietaryPreference === 'Keto' && (dish.macros?.carbs || 0) > 20) {
                     violations.push(`HIGH CARBS (${dish.macros?.carbs}g) - Keto Fail`);
                 }
 
-                // Gluten Free Check
                 if (profile.dietaryPreference === 'Gluten-Free') {
                     const gluten = ['Wheat', 'Bread', 'Pasta', 'Flour', 'Maida', 'Roti', 'Naan'];
-                    // Exception: "Gluten-Free" in name or tags might excuse it, but let's check content primarily
-                    // If explicit "Gluten-Free" tag exists, we assume safety, unless ingredients verify otherwise.
-                    // But for this simple check, we flag potential keywords.
                     if (!dish.name.includes('Gluten-Free') && !dish.tags?.includes('Gluten-Free')) {
                         const found = gluten.find(bad =>
                             dish.name.includes(bad) ||
@@ -108,7 +121,6 @@ const runQualityCheck = async () => {
                     }
                 }
 
-                // Vegan Check
                 if (profile.dietaryPreference === 'Vegan') {
                     const nonVegan = ['Chicken', 'Beef', 'Pork', 'Fish', 'Cheese', 'Paneer', 'Egg', 'Dairy', 'Milk', 'Cream', 'Butter', 'Ghee'];
                     const found = nonVegan.find(bad =>

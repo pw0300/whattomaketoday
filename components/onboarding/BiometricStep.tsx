@@ -6,13 +6,14 @@ import { motion } from 'framer-motion';
 interface Props {
     profile: UserProfile;
     onProfileChange: (profile: UserProfile) => void;
-    onFinish: () => void;
+    onNext: () => void;
     onBack: () => void;
 }
 
 const DIETARY_OPTIONS: DietaryPreference[] = ['Vegetarian', 'Non-Vegetarian', 'Vegan', 'Any'];
 
-const BiometricStep: React.FC<Props> = ({ profile, onProfileChange, onFinish, onBack }) => {
+const BiometricStep: React.FC<Props> = ({ profile, onProfileChange, onNext, onBack }) => {
+    const adaptiveMacros = profile.adaptiveMacros ?? true;
     const updateBiometric = (key: keyof Biometrics, value: any) => {
         onProfileChange({
             ...profile,
@@ -25,6 +26,13 @@ const BiometricStep: React.FC<Props> = ({ profile, onProfileChange, onFinish, on
         onProfileChange({
             ...profile,
             dailyTargets: { ...profile.dailyTargets, [key]: num }
+        });
+    };
+
+    const toggleAdaptiveMacros = (value: boolean) => {
+        onProfileChange({
+            ...profile,
+            adaptiveMacros: value
         });
     };
 
@@ -144,12 +152,63 @@ const BiometricStep: React.FC<Props> = ({ profile, onProfileChange, onFinish, on
                                 <option value="Gain">Muscle Gain (+500 cal)</option>
                             </select>
                         </div>
+                        <div>
+                            <label className="text-[10px] uppercase font-bold text-[#1A4D2E]/50 block mb-1">Meals Per Day</label>
+                            <select
+                                value={profile.mealsPerDay || 2}
+                                onChange={(e) => onProfileChange({ ...profile, mealsPerDay: parseInt(e.target.value) })}
+                                className="w-full bg-white rounded-md p-2 text-sm font-bold text-[#1A4D2E] focus:outline-none"
+                            >
+                                <option value={1}>1 Meal (Dinner)</option>
+                                <option value={2}>2 Meals (Lunch + Dinner)</option>
+                                <option value={3}>3 Meals (Breakfast + Lunch + Dinner)</option>
+                            </select>
+                        </div>
                     </div>
 
                     <div className="mt-6 pt-6 border-t border-[#1A4D2E]/10 flex items-center justify-between">
                         <span className="font-mono text-xs uppercase text-[#1A4D2E]/60">Daily Target</span>
-                        <span className="font-serif text-3xl font-bold text-[#1A4D2E]">{profile.dailyTargets.calories} <span className="text-sm font-sans font-normal opacity-50">kcal</span></span>
+                        <span className="font-serif text-3xl font-bold text-[#1A4D2E]">{profile.dailyTargets?.calories || 0} <span className="text-sm font-sans font-normal opacity-50">kcal</span></span>
                     </div>
+                </div>
+
+                {/* Macro Tracking Mode */}
+                <div className="bg-white rounded-2xl border border-[#1A4D2E]/10 p-6 shadow-sm">
+                    <div className="flex items-center gap-2 mb-4 opacity-60">
+                        <Target size={16} />
+                        <span className="font-mono text-xs uppercase tracking-widest font-bold">Macro Tracking</span>
+                    </div>
+                    <div className="flex gap-2">
+                        {[
+                            { label: 'Adaptive', value: true },
+                            { label: 'Fixed', value: false }
+                        ].map(option => (
+                            <button
+                                key={option.label}
+                                onClick={() => toggleAdaptiveMacros(option.value)}
+                                className={`flex-1 py-3 rounded-lg font-bold uppercase text-[10px] transition-all border ${adaptiveMacros === option.value
+                                    ? 'bg-[#1A4D2E] text-white border-[#1A4D2E] shadow-lg'
+                                    : 'bg-white text-[#1A4D2E] border-[#1A4D2E]/10 hover:border-[#1A4D2E]/30'
+                                    }`}
+                            >
+                                {option.label}
+                            </button>
+                        ))}
+                    </div>
+                    <p className="text-[11px] text-[#1A4D2E]/60 mt-2">
+                        Adaptive adjusts remaining targets based on meals you log as eaten.
+                    </p>
+                </div>
+
+                {/* Additional Notes */}
+                <div className="mt-6">
+                    <label className="text-[10px] uppercase font-bold text-[#1A4D2E]/40 tracking-widest mb-2 block">Anything Else We Should Know?</label>
+                    <textarea
+                        className="w-full bg-[#F8F5F2] border border-[#1A4D2E]/10 rounded-xl p-4 font-mono text-xs h-20 resize-none focus:outline-none focus:border-[#1A4D2E] transition-all"
+                        placeholder="Extra info for your profile (e.g. 'Soft foods only', 'No late dinners', 'Prefers mild spices')..."
+                        value={profile.additionalNotes || ''}
+                        onChange={(e) => onProfileChange({ ...profile, additionalNotes: e.target.value })}
+                    />
                 </div>
             </div>
 
@@ -161,10 +220,10 @@ const BiometricStep: React.FC<Props> = ({ profile, onProfileChange, onFinish, on
                     <ChevronLeft size={24} />
                 </button>
                 <button
-                    onClick={onFinish}
+                    onClick={onNext}
                     className="flex-1 bg-[#1A4D2E] text-[#F8F5F2] h-14 rounded-full font-mono text-sm uppercase tracking-widest font-bold shadow-xl hover:bg-[#143d24] hover:shadow-2xl hover:scale-[1.01] transition-all flex items-center justify-center gap-3"
                 >
-                    Generate Menu <ArrowRight size={18} />
+                    Continue <ArrowRight size={18} />
                 </button>
             </div>
         </div>

@@ -24,6 +24,7 @@ export const trackShownDish = async (userId: string, dish: Dish): Promise<void> 
         const userHistoryRef = doc(db, USER_HISTORY_COLLECTION, userId);
 
         await setDoc(userHistoryRef, {
+            userId,
             shownDishNames: arrayUnion(dish.name),
             lastUpdated: new Date()
         }, { merge: true });
@@ -44,6 +45,7 @@ export const trackLikedDish = async (userId: string, dish: Dish): Promise<void> 
         const userHistoryRef = doc(db, USER_HISTORY_COLLECTION, userId);
 
         await setDoc(userHistoryRef, {
+            userId,
             likedDishes: arrayUnion({
                 name: dish.name,
                 cuisine: dish.cuisine,
@@ -70,6 +72,7 @@ export const trackDislikedDish = async (userId: string, dish: Dish): Promise<voi
         const userHistoryRef = doc(db, USER_HISTORY_COLLECTION, userId);
 
         await setDoc(userHistoryRef, {
+            userId,
             dislikedDishes: arrayUnion({
                 name: dish.name,
                 cuisine: dish.cuisine,

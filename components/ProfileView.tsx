@@ -1,11 +1,22 @@
-import React, { useState, useEffect } from 'react';
-import { UserProfile, Allergen, HealthCondition, Cuisine, DietaryPreference, Macros, Biometrics } from '../types';
+import React, { useState } from 'react';
+import { Link } from 'react-router-dom';
+import { UserProfile, Allergen, HealthCondition, DietaryPreference, Macros, Biometrics, SpicePreference, AppConsent } from '../types';
 import { analyzeHealthReport } from '../services/geminiService';
 import { Save, User, Shield, Activity, Globe, Utensils, Target, FileText, Plus, X, AlertTriangle, Upload, Loader2 } from 'lucide-react';
+import { trackEvent } from '../services/analyticsService';
+import { LEGAL_VERSION } from '../constants';
+import HealthPreferenceControls from './HealthPreferenceControls';
+import {
+  applyConditionPlanDefaults,
+  pruneConditionPlanPreferences,
+} from '../services/healthConditionPlanService';
 
 interface Props {
   userProfile: UserProfile;
+  consent: AppConsent;
   onUpdateProfile: (profile: UserProfile) => void;
+  onUpdateConsent: (updates: Partial<AppConsent>) => void;
+  onDeleteMyData?: () => void;
   onFactoryReset?: () => void;
 }
 
@@ -15,8 +26,9 @@ const CUISINE_SUGGESTIONS: string[] = [
 ];
 
 const DIETARY_OPTIONS: DietaryPreference[] = ['Vegetarian', 'Non-Vegetarian', 'Vegan', 'Any'];
+const SPICE_OPTIONS: SpicePreference[] = ['Any', 'Mild', 'Medium', 'Hot'];
 
-const ProfileView: React.FC<Props> = ({ userProfile, onUpdateProfile, onFactoryReset }) => {
+const ProfileView: React.FC<Props> = ({ userProfile, consent, onUpdateProfile, onUpdateConsent, onDeleteMyData, onFactoryReset }) => {
   // Ensure default values for new fields if loading from old profile data
   const [profile, setProfile] = useState<UserProfile>({
     ...userProfile,
@@ -28,6 +40,16 @@ const ProfileView: React.FC<Props> = ({ userProfile, onUpdateProfile, onFactoryR
     conditionNotes: userProfile.conditionNotes || '',
     cuisineNotes: userProfile.cuisineNotes || '',
     healthReportSummary: userProfile.healthReportSummary || '',
+    spicePreference: userProfile.spicePreference || 'Any',
+    mustHaveIngredients: userProfile.mustHaveIngredients || [],
+    adaptiveMacros: userProfile.adaptiveMacros ?? true,
+    strictMedical: userProfile.strictMedical ?? true,
+    glycemicMode: userProfile.glycemicMode,
+    proteinPriority: userProfile.proteinPriority,
+    satietyPriority: userProfile.satietyPriority,
+    sodiumSensitivity: userProfile.sodiumSensitivity,
+    sweetBreakfastPreference: userProfile.sweetBreakfastPreference,
+    additionalNotes: userProfile.additionalNotes || '',
     biometrics: userProfile.biometrics || {
       age: 30,
       gender: 'Other',
@@ -40,6 +62,8 @@ const ProfileView: React.FC<Props> = ({ userProfile, onUpdateProfile, onFactoryR
   const [isSaved, setIsSaved] = useState(false);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [customCuisineInput, setCustomCuisineInput] = useState('');
+  const [mustHaveInput, setMustHaveInput] = useState('');
+  const [mustHaveFrequency, setMustHaveFrequency] = useState(3);
 
   const toggleAllergen = (a: Allergen) => {
     setProfile(prev => ({
@@ -51,12 +75,18 @@ const ProfileView: React.FC<Props> = ({ userProfile, onUpdateProfile, onFactoryR
   };
 
   const toggleCondition = (c: HealthCondition) => {
-    setProfile(prev => ({
-      ...prev,
-      conditions: prev.conditions.includes(c)
-        ? prev.conditions.filter(x => x !== c)
-        : [...prev.conditions, c]
-    }));
+    setProfile(prev => {
+      const wasSelected = prev.conditions.includes(c);
+      const next = {
+        ...prev,
+        conditions: wasSelected
+          ? prev.conditions.filter(x => x !== c)
+          : [...prev.conditions, c]
+      };
+      return wasSelected
+        ? pruneConditionPlanPreferences(next)
+        : applyConditionPlanDefaults(next, c);
+    });
   };
 
   const toggleCuisine = (c: string) => {
@@ -78,6 +108,34 @@ const ProfileView: React.FC<Props> = ({ userProfile, onUpdateProfile, onFactoryR
     }
   };
 
+  const addMustHaveIngredient = () => {
+    const trimmed = mustHaveInput.trim();
+    if (!trimmed) return;
+    const exists = (profile.mustHaveIngredients || []).some(item => item.name.toLowerCase() === trimmed.toLowerCase());
+    if (exists) return;
+    setProfile(prev => ({
+      ...prev,
+      mustHaveIngredients: [...(prev.mustHaveIngredients || []), { name: trimmed, frequencyPerWeek: mustHaveFrequency }]
+    }));
+    setMustHaveInput('');
+  };
+
+  const updateMustHaveFrequency = (index: number, value: number) => {
+    setProfile(prev => {
+      const list = [...(prev.mustHaveIngredients || [])];
+      list[index] = { ...list[index], frequencyPerWeek: value };
+      return { ...prev, mustHaveIngredients: list };
+    });
+  };
+
+  const removeMustHaveIngredient = (index: number) => {
+    setProfile(prev => {
+      const list = [...(prev.mustHaveIngredients || [])];
+      list.splice(index, 1);
+      return { ...prev, mustHaveIngredients: list };
+    });
+  };
+
   const updateMacro = (key: keyof Macros, value: string) => {
     const num = parseInt(value) || 0;
     setProfile(prev => ({
@@ -96,9 +154,11 @@ const ProfileView: React.FC<Props> = ({ userProfile, onUpdateProfile, onFactoryR
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files[0]) {
       setIsAnalyzing(true);
+      void trackEvent('health_report_upload_start');
       try {
         const summary = await analyzeHealthReport(e.target.files[0]);
         setProfile(prev => ({ ...prev, healthReportSummary: summary }));
+        void trackEvent('health_report_upload_complete');
       } finally {
         setIsAnalyzing(false);
       }
@@ -111,19 +171,23 @@ const ProfileView: React.FC<Props> = ({ userProfile, onUpdateProfile, onFactoryR
     // BOUNTY FIX: Add basic validation
     if (!profile.name || profile.name.trim().length < 2) {
       setValidationError("Please enter a valid name (at least 2 characters).");
+      void trackEvent('profile_save_failed', { reason: 'invalid_name' });
       return;
     }
     if (profile.cuisines.length === 0) {
       setValidationError("Please select at least one cuisine preference.");
+      void trackEvent('profile_save_failed', { reason: 'missing_cuisine' });
       return;
     }
     if (profile.biometrics && (profile.biometrics.age < 1 || profile.biometrics.age > 120)) {
       setValidationError("Please enter a valid age (1-120).");
+      void trackEvent('profile_save_failed', { reason: 'invalid_age' });
       return;
     }
 
     setValidationError(null);
-    onUpdateProfile(profile);
+    onUpdateProfile(pruneConditionPlanPreferences(profile));
+    void trackEvent('profile_save');
     setIsSaved(true);
     setTimeout(() => setIsSaved(false), 2000);
   };
@@ -286,6 +350,73 @@ const ProfileView: React.FC<Props> = ({ userProfile, onUpdateProfile, onFactoryR
             </div>
           </div>
 
+          <div className="mb-4">
+            <label className="font-mono text-xs uppercase text-gray-500 block mb-2">Spice Preference</label>
+            <div className="flex flex-wrap gap-2">
+              {SPICE_OPTIONS.map(opt => (
+                <button
+                  key={opt}
+                  onClick={() => setProfile({ ...profile, spicePreference: opt })}
+                  className={`px-3 py-1 text-xs font-bold uppercase border-2 rounded-full transition ${profile.spicePreference === opt
+                      ? 'bg-ink text-white border-ink'
+                      : 'bg-white border-gray-200 text-gray-400'
+                    }`}
+                >
+                  {opt}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="mb-4 border-t border-gray-100 pt-3">
+            <label className="text-[10px] font-mono uppercase text-gray-500 mb-2 block">Must-Have Ingredients</label>
+            <div className="flex gap-2 mb-3">
+              <input
+                type="text"
+                value={mustHaveInput}
+                maxLength={25}
+                onChange={(e) => setMustHaveInput(e.target.value)}
+                placeholder="e.g. Chicken..."
+                className="flex-1 border-2 border-gray-200 p-2 font-mono text-xs focus:border-ink focus:outline-none"
+                onKeyDown={(e) => e.key === 'Enter' && addMustHaveIngredient()}
+              />
+              <select
+                value={mustHaveFrequency}
+                onChange={(e) => setMustHaveFrequency(parseInt(e.target.value))}
+                className="border-2 border-gray-200 p-2 font-mono text-xs bg-white focus:border-ink focus:outline-none"
+                aria-label="Days per week"
+              >
+                {[1, 2, 3, 4, 5, 6, 7].map(v => (
+                  <option key={v} value={v}>{v}x</option>
+                ))}
+              </select>
+              <button
+                onClick={addMustHaveIngredient}
+                className="bg-ink text-white px-3 border-2 border-ink hover:bg-gray-800"
+              >
+                <Plus size={16} />
+              </button>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {(profile.mustHaveIngredients || []).map((item, i) => (
+                <span key={`${item.name}-${i}`} className="bg-yellow-100 border border-ink px-2 py-1 text-[10px] font-bold uppercase flex items-center gap-1">
+                  {item.name}
+                  <select
+                    value={item.frequencyPerWeek}
+                    onChange={(e) => updateMustHaveFrequency(i, parseInt(e.target.value))}
+                    className="bg-white border border-ink px-1 py-0.5 text-[10px] font-bold"
+                    aria-label="Frequency per week"
+                  >
+                    {[1, 2, 3, 4, 5, 6, 7].map(v => (
+                      <option key={v} value={v}>{v}x/wk</option>
+                    ))}
+                  </select>
+                  <button onClick={() => removeMustHaveIngredient(i)}><X size={10} /></button>
+                </span>
+              ))}
+            </div>
+          </div>
+
           <div>
             <label className="font-mono text-xs uppercase text-gray-500 block mb-2">Always remember</label>
             <textarea
@@ -296,6 +427,21 @@ const ProfileView: React.FC<Props> = ({ userProfile, onUpdateProfile, onFactoryR
               placeholder="Enter permanent constraints (e.g. 'Use olive oil', 'Meal prep on Sundays')..."
             />
           </div>
+        </div>
+
+        {/* Additional Info */}
+        <div className="bg-white border-2 border-ink p-4 shadow-hard-sm">
+          <div className="flex items-center gap-2 mb-4 border-b-2 border-gray-100 pb-2">
+            <FileText className="text-ink" size={20} />
+            <h3 className="font-black uppercase text-sm">Additional Info</h3>
+          </div>
+          <textarea
+            value={profile.additionalNotes || ''}
+            maxLength={500}
+            onChange={(e) => setProfile({ ...profile, additionalNotes: e.target.value })}
+            className="w-full border-2 border-gray-200 p-2 font-mono text-xs focus:border-ink focus:outline-none min-h-[100px]"
+            placeholder="Any extra information you'd like saved in your profile (e.g. 'Soft foods only', 'Prefer early dinners', 'Caregiver notes')..."
+          />
         </div>
 
         {/* Performance Metrics */}
@@ -341,6 +487,29 @@ const ProfileView: React.FC<Props> = ({ userProfile, onUpdateProfile, onFactoryR
                 className="w-full border-2 border-gray-200 p-2 font-mono text-sm focus:border-ink focus:outline-none"
               />
             </div>
+          </div>
+          <div className="mt-4 pt-4 border-t border-gray-100">
+            <label className="text-[10px] font-mono uppercase text-gray-500 block mb-2">Macro Tracking Mode</label>
+            <div className="flex gap-2">
+              {[
+                { label: 'Adaptive', value: true },
+                { label: 'Fixed', value: false }
+              ].map(option => (
+                <button
+                  key={option.label}
+                  onClick={() => setProfile({ ...profile, adaptiveMacros: option.value })}
+                  className={`flex-1 py-2 text-xs font-bold uppercase border-2 transition ${profile.adaptiveMacros === option.value
+                      ? 'bg-purple-600 text-white border-purple-700'
+                      : 'bg-white border-gray-200 text-gray-400'
+                    }`}
+                >
+                  {option.label}
+                </button>
+              ))}
+            </div>
+            <p className="text-[10px] text-gray-500 font-mono mt-2">
+              Adaptive adjusts remaining targets based on meals you log as eaten.
+            </p>
           </div>
         </div>
 
@@ -455,6 +624,30 @@ const ProfileView: React.FC<Props> = ({ userProfile, onUpdateProfile, onFactoryR
               </button>
             ))}
           </div>
+          <div className="mb-4">
+            <label className="text-[10px] font-mono uppercase text-gray-500 block mb-2">Strict Medical Filtering</label>
+            <div className="flex gap-2">
+              {[
+                { label: 'On', value: true },
+                { label: 'Off', value: false }
+              ].map(option => (
+                <button
+                  key={option.label}
+                  onClick={() => setProfile({ ...profile, strictMedical: option.value })}
+                  className={`flex-1 py-2 text-xs font-bold uppercase border-2 transition ${profile.strictMedical === option.value
+                      ? 'bg-blue-600 text-white border-blue-700'
+                      : 'bg-white border-gray-200 text-gray-400'
+                    }`}
+                >
+                  {option.label}
+                </button>
+              ))}
+            </div>
+            <p className="text-[10px] text-gray-500 font-mono mt-2">
+              Filters high-risk dishes for selected conditions when enabled.
+            </p>
+          </div>
+          <HealthPreferenceControls profile={profile} onProfileChange={setProfile} />
           <textarea
             value={profile.conditionNotes}
             maxLength={300}
@@ -477,7 +670,7 @@ const ProfileView: React.FC<Props> = ({ userProfile, onUpdateProfile, onFactoryR
                 <label className="cursor-pointer bg-white border-2 border-gray-200 px-3 py-2 flex items-center gap-2 hover:border-ink transition active:translate-y-0.5">
                   <Upload size={14} />
                   <span className="text-[10px] font-bold uppercase">Upload Report</span>
-                  <input type="file" className="hidden" accept="image/*,.pdf" onChange={handleFileUpload} />
+                  <input type="file" className="hidden" accept="image/*" onChange={handleFileUpload} />
                 </label>
               </div>
             )}
@@ -495,6 +688,65 @@ const ProfileView: React.FC<Props> = ({ userProfile, onUpdateProfile, onFactoryR
 
 
 
+
+        {/* Legal & Consent */}
+        <div className="bg-white border-2 border-ink p-4 shadow-hard-sm">
+          <div className="flex items-center gap-2 mb-4 border-b-2 border-gray-100 pb-2">
+            <FileText className="text-ink" size={20} />
+            <h3 className="font-black uppercase text-sm">Legal & Consent</h3>
+          </div>
+          <p className="text-[10px] font-mono text-gray-500 mb-3 uppercase">
+            Legal Version: {consent.acceptedLegalVersion || 'Not accepted'}
+          </p>
+          <div className="space-y-2 mb-4">
+            <label className="flex items-start gap-2 text-xs font-mono text-ink cursor-pointer">
+              <input
+                type="checkbox"
+                checked={consent.aiProcessing}
+                onChange={(e) => onUpdateConsent({ aiProcessing: e.target.checked })}
+                className="mt-0.5 accent-ink"
+              />
+              Allow AI processing for personalized recommendations
+            </label>
+            <label className="flex items-start gap-2 text-xs font-mono text-ink cursor-pointer">
+              <input
+                type="checkbox"
+                checked={consent.cloudSync}
+                onChange={(e) => onUpdateConsent({ cloudSync: e.target.checked })}
+                className="mt-0.5 accent-ink"
+              />
+              Allow cloud sync across devices
+            </label>
+            <label className="flex items-start gap-2 text-xs font-mono text-ink cursor-pointer">
+              <input
+                type="checkbox"
+                checked={consent.acceptedLegalVersion === LEGAL_VERSION}
+                onChange={(e) => {
+                  if (!e.target.checked) return;
+                  const now = Date.now();
+                  onUpdateConsent({
+                    acceptedLegalVersion: LEGAL_VERSION,
+                    termsAcceptedAt: now,
+                    privacyAcceptedAt: now,
+                    acceptedAt: now,
+                  });
+                }}
+                className="mt-0.5 accent-ink"
+              />
+              I accept Terms of Use and Privacy Policy
+            </label>
+          </div>
+          <div className="flex gap-3">
+            <Link to="/privacy" target="_blank" rel="noreferrer" className="text-xs font-bold uppercase underline text-ink">
+              View Privacy Policy
+            </Link>
+            <Link to="/terms" target="_blank" rel="noreferrer" className="text-xs font-bold uppercase underline text-ink">
+              View Terms of Use
+            </Link>
+          </div>
+        </div>
+
+
         {/* DANGER ZONE */}
         <div className="border-2 border-red-200 bg-red-50 p-4 mt-4">
           <div className="flex items-center gap-2 mb-2 text-red-600">
@@ -505,7 +757,19 @@ const ProfileView: React.FC<Props> = ({ userProfile, onUpdateProfile, onFactoryR
             Factory reset will wipe all local data including preferences, pantry stock, and meal plans.
           </p>
           <button
-            onClick={onFactoryReset}
+            onClick={() => {
+              void trackEvent('delete_my_data');
+              onDeleteMyData?.();
+            }}
+            className="w-full bg-red-600 border-2 border-red-600 text-white font-bold uppercase py-3 text-xs hover:bg-red-700 transition-colors mb-3"
+          >
+            Delete My Data
+          </button>
+          <button
+            onClick={() => {
+              void trackEvent('factory_reset');
+              onFactoryReset?.();
+            }}
             className="w-full bg-white border-2 border-red-500 text-red-500 font-bold uppercase py-3 text-xs hover:bg-red-500 hover:text-white transition-colors"
           >
             Factory Reset

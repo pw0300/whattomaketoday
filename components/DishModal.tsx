@@ -4,6 +4,7 @@ import { Dish, UserProfile } from '../types';
 import { getScaledQuantity } from '../utils/quantityUtils';
 import { Save, X, ChefHat, ScrollText, Users, Play, Lock, Sparkles, Loader2 } from 'lucide-react';
 import ChefModeView from './dish/ChefModeView';
+import { trackEvent } from '../services/analyticsService';
 
 interface Props {
     dish: Dish;
@@ -22,6 +23,10 @@ const DishModal: React.FC<Props> = ({ dish, userProfile, onClose, onSave, onCook
     const [isEnriching, setIsEnriching] = useState(false);
     const [isHydrating, setIsHydrating] = useState(false);
 
+    React.useEffect(() => {
+        void trackEvent('dish_detail_view', { dish_id: dish.id });
+    }, [dish.id]);
+
     // LAZY HYDRATION: Self-repair if dish is missing data (Ghost Dish Check)
     React.useEffect(() => {
         const needsRepair = !dish.ingredients || dish.ingredients.length === 0 || !dish.instructions || dish.instructions.length === 0;
@@ -31,14 +36,12 @@ const DishModal: React.FC<Props> = ({ dish, userProfile, onClose, onSave, onCook
         if (needsRepair && !isHydrating && !isEnriching && !isLocked) {
             console.log("[DishModal] Dish missing data (Ghost). Triggering Lazy Hydration for:", dish.name);
             setIsHydrating(true);
-            import('../services/geminiService').then(({ enrichDishDetails }) => {
-                enrichDishDetails(dish, userProfile).then(fullDish => {
-                    if (onUpdate) onUpdate(fullDish);
-                    setIsHydrating(false);
-                }).catch(err => {
-                    console.error("Hydration Failed", err);
-                    setIsHydrating(false);
-                });
+            enrichDishDetails(dish, userProfile).then(fullDish => {
+                if (onUpdate) onUpdate(fullDish);
+                setIsHydrating(false);
+            }).catch(err => {
+                console.error("Hydration Failed", err);
+                setIsHydrating(false);
             });
         }
     }, [dish.id]); // Only run once per dish open
@@ -46,6 +49,11 @@ const DishModal: React.FC<Props> = ({ dish, userProfile, onClose, onSave, onCook
 
     const handleCommit = () => {
         onSave(dish.id, notes, servings);
+        void trackEvent('dish_notes_save', {
+            dish_id: dish.id,
+            notes_length: notes.length,
+            servings,
+        });
         onClose();
     };
 
@@ -53,6 +61,10 @@ const DishModal: React.FC<Props> = ({ dish, userProfile, onClose, onSave, onCook
         if (onCook) {
             onCook(dish, usedIngredients);
         }
+        void trackEvent('dish_cook_complete', {
+            dish_id: dish.id,
+            ingredients_used: usedIngredients.length,
+        });
         onClose();
     };
 
@@ -154,7 +166,10 @@ const DishModal: React.FC<Props> = ({ dish, userProfile, onClose, onSave, onCook
 
                             {/* CHEF MODE LAUNCHER */}
                             <button
-                                onClick={() => setChefMode(true)}
+                                onClick={() => {
+                                    void trackEvent('dish_cook_start', { dish_id: dish.id });
+                                    setChefMode(true);
+                                }}
                                 className="w-full bg-brand-500 text-white border-2 border-ink py-4 font-black uppercase tracking-wider shadow-hard active:translate-y-1 active:shadow-none transition-all flex items-center justify-center gap-2"
                             >
                                 <Play size={20} fill="currentColor" /> Start Cooking
@@ -188,6 +203,7 @@ const DishModal: React.FC<Props> = ({ dish, userProfile, onClose, onSave, onCook
                                         {onUpdate && (
                                             <button
                                                 onClick={async () => {
+                                                    void trackEvent('dish_recipe_enrich', { dish_id: dish.id });
                                                     setIsEnriching(true);
                                                     const richDish = await enrichDishDetails(dish, userProfile);
                                                     onUpdate(richDish);

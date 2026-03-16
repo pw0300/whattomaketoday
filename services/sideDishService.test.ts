@@ -8,7 +8,7 @@ describe('sideDishService', () => {
         const pairing = getBestPairing(deficit, 'Non-Vegetarian');
 
         expect(pairing).not.toBeNull();
-        expect(pairing?.id).toBe('boiled-eggs'); // Expect eggs as best protein match
+        expect(pairing?.id).toBe('side-paneer-cubes');
     });
 
     it('should suggest vegetarian protein for vegetarian diet', () => {
@@ -27,7 +27,7 @@ describe('sideDishService', () => {
         const pairing = getBestPairing(deficit, 'Vegetarian');
 
         expect(pairing).not.toBeNull();
-        expect(pairing?.id).toBe('almonds');
+        expect(pairing?.id).toBe('side-roasted-peanuts');
     });
 
     it('should return null if deficit is negligible', () => {
@@ -43,8 +43,8 @@ describe('sideDishService', () => {
 
         if (pairing) {
             expect(pairing.tags).not.toContain('Dairy');
-            expect(pairing.id).not.toBe('greek-yogurt');
-            expect(pairing.id).not.toBe('whey-shake');
+            expect(pairing.id).not.toBe('side-greek-yogurt');
+            expect(pairing.id).not.toBe('side-protein-shake');
         }
     });
 });

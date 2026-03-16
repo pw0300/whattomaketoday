@@ -1,0 +1,70 @@
+Launching lib\main.dart on sdk gphone64 x86 64 in debug mode...
+Installing build\app\outputs\flutter-apk\app-debug.apk...         108.7s
+D/FlutterJNI( 5354): Beginning load of flutter...
+D/FlutterJNI( 5354): flutter (null) was loaded normally!
+I/flutter ( 5354): [IMPORTANT:flutter/shell/platform/android/android_context_gl_impeller.cc(104)] Using the Impeller rendering backend (OpenGLES).
+W/ample.tadkasync( 5354): Suspending all threads took: 16.949ms
+W/ample.tadkasync( 5354): Verification of kotlin.coroutines.CoroutineContext kotlin.coroutines.CoroutineContext$Element$DefaultImpls.minusKey(kotlin.coroutines.CoroutineContext$Element, kotlin.coroutines.CoroutineContext$Key) took 373.125ms (64.32 bytecodes/s) (2728B approximate peak alloc)
+I/ample.tadkasync( 5354): Background concurrent mark compact GC freed 1425KB AllocSpace bytes, 25(884KB) LOS objects, 49% free, 3321KB/6642KB, paused 69.276ms,366.332ms total 1.653s
+E/GeneratedPluginRegistrant( 5354): Error registering plugin health, cachet.plugins.health.HealthPlugin
+E/GeneratedPluginRegistrant( 5354): java.lang.ClassCastException: com.example.tadkasync.MainActivity cannot be cast to androidx.activity.ComponentActivity
+E/GeneratedPluginRegistrant( 5354): 	at cachet.plugins.health.HealthPlugin.onAttachedToActivity(HealthPlugin.kt:192)
+E/GeneratedPluginRegistrant( 5354): 	at io.flutter.embedding.engine.FlutterEngineConnectionRegistry.add(FlutterEngineConnectionRegistry.java:157)
+E/GeneratedPluginRegistrant( 5354): 	at io.flutter.plugins.GeneratedPluginRegistrant.registerWith(GeneratedPluginRegistrant.java:64)
+E/GeneratedPluginRegistrant( 5354): 	at java.lang.reflect.Method.invoke(Native Method)
+E/GeneratedPluginRegistrant( 5354): 	at io.flutter.embedding.engine.plugins.util.GeneratedPluginRegister.registerGeneratedPlugins(GeneratedPluginRegister.java:80)
+E/GeneratedPluginRegistrant( 5354): 	at io.flutter.embedding.android.FlutterActivity.configureFlutterEngine(FlutterActivity.java:1359)
+E/GeneratedPluginRegistrant( 5354): 	at io.flutter.embedding.android.FlutterActivityAndFragmentDelegate.onAttach(FlutterActivityAndFragmentDelegate.java:226)
+E/GeneratedPluginRegistrant( 5354): 	at io.flutter.embedding.android.FlutterActivity.onCreate(FlutterActivity.java:646)
+E/GeneratedPluginRegistrant( 5354): 	at android.app.Activity.performCreate(Activity.java:9002)
+E/GeneratedPluginRegistrant( 5354): 	at android.app.Activity.performCreate(Activity.java:8980)
+E/GeneratedPluginRegistrant( 5354): 	at android.app.Instrumentation.callActivityOnCreate(Instrumentation.java:1526)
+E/GeneratedPluginRegistrant( 5354): 	at android.app.ActivityThread.performLaunchActivity(ActivityThread.java:4030)
+E/GeneratedPluginRegistrant( 5354): 	at android.app.ActivityThread.handleLaunchActivity(ActivityThread.java:4235)
+E/GeneratedPluginRegistrant( 5354): 	at android.app.servertransaction.LaunchActivityItem.execute(LaunchActivityItem.java:112)
+E/GeneratedPluginRegistrant( 5354): 	at android.app.servertransaction.TransactionExecutor.executeNonLifecycleItem(TransactionExecutor.java:174)
+E/GeneratedPluginRegistrant( 5354): 	at android.app.servertransaction.TransactionExecutor.executeTransactionItems(TransactionExecutor.java:109)
+E/GeneratedPluginRegistrant( 5354): 	at android.app.servertransaction.TransactionExecutor.execute(TransactionExecutor.java:81)
+E/GeneratedPluginRegistrant( 5354): 	at android.app.ActivityThread$H.handleMessage(ActivityThread.java:2636)
+E/GeneratedPluginRegistrant( 5354): 	at android.os.Handler.dispatchMessage(Handler.java:107)
+E/GeneratedPluginRegistrant( 5354): 	at android.os.Looper.loopOnce(Looper.java:232)
+E/GeneratedPluginRegistrant( 5354): 	at android.os.Looper.loop(Looper.java:317)
+E/GeneratedPluginRegistrant( 5354): 	at android.app.ActivityThread.main(ActivityThread.java:8705)
+E/GeneratedPluginRegistrant( 5354): 	at java.lang.reflect.Method.invoke(Native Method)
+E/GeneratedPluginRegistrant( 5354): 	at com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:580)
+E/GeneratedPluginRegistrant( 5354): 	at com.android.internal.os.ZygoteInit.main(ZygoteInit.java:886)
+W/ample.tadkasync( 5354): Accessing hidden method Landroid/view/accessibility/AccessibilityNodeInfo;->getSourceNodeId()J (unsupported,test-api, reflection, allowed)
+W/ample.tadkasync( 5354): Accessing hidden method Landroid/view/accessibility/AccessibilityRecord;->getSourceNodeId()J (unsupported, reflection, allowed)
+W/ample.tadkasync( 5354): Accessing hidden field Landroid/view/accessibility/AccessibilityNodeInfo;->mChildNodeIds:Landroid/util/LongArray; (unsupported, reflection, allowed)
+W/ample.tadkasync( 5354): Accessing hidden method Landroid/util/LongArray;->get(I)J (unsupported, reflection, allowed)
+W/HWUI    ( 5354): Unknown dataspace 0
+I/Choreographer( 5354): Skipped 161 frames!  The application may be doing too much work on its main thread.
+D/ProfileInstaller( 5354): Installing profile for com.example.tadkasync
+I/WindowExtensionsImpl( 5354): Initializing Window Extensions, vendor API level=6, activity embedding enabled=true
+W/HWUI    ( 5354): Failed to choose config with EGL_SWAP_BEHAVIOR_PRESERVED, retrying without...
+W/HWUI    ( 5354): Failed to initialize 101010-2 format, error = EGL_SUCCESS
+I/Gralloc4( 5354): mapper 4.x is not supported
+Syncing files to device sdk gphone64 x86 64...                   1,084ms
+
+Flutter run key commands.
+r Hot reload. 
+R Hot restart.
+h List all available interactive commands.
+d Detach (terminate "flutter run" but leave application running).
+c Clear the screen
+q Quit (terminate the application on the device).
+
+A Dart VM Service on sdk gphone64 x86 64 is available at: http://127.0.0.1:65126/jsYf37h0n4s=/
+The Flutter DevTools debugger and profiler on sdk gphone64 x86 64 is available at: http://127.0.0.1:65126/jsYf37h0n4s=/devtools/?uri=ws://127.0.0.1:65126/jsYf37h0n4s=/ws
+I/ample.tadkasync( 5354): Compiler allocated 5174KB to compile void android.view.ViewRootImpl.performTraversals()
+I/ample.tadkasync( 5354): Compiler allocated 5417KB to compile void android.view.ViewRootImpl.performTraversals()
+I/Choreographer( 5354): Skipped 2000 frames!  The application may be doing too much work on its main thread.
+I/Choreographer( 5354): Skipped 62 frames!  The application may be doing too much work on its main thread.
+I/FA      ( 5354): Application backgrounded at: timestamp_millis: 1770056504773
+I/ample.tadkasync( 5354): Background concurrent mark compact GC freed 2151KB AllocSpace bytes, 10(520KB) LOS objects, 49% free, 3806KB/7613KB, paused 11.573ms,16.045ms total 285.475ms
+I/ample.tadkasync( 5354): Background concurrent mark compact GC freed 3764KB AllocSpace bytes, 0(0B) LOS objects, 49% free, 3754KB/7508KB, paused 2.365ms,11.419ms total 74.454ms
+D/ActivityThread( 5354): Package [com.google.android.gms] reported as REPLACED, but missing application info. Assuming REMOVED.
+D/ActivityThread( 5354): Package [com.google.android.gms] reported as REPLACED, but missing application info. Assuming REMOVED.
+I/DynamiteLoaderV2Impl( 5354): Module config changed, forcing restart due to module measurement.dynamite
+I/Process ( 5354): Sending signal. PID: 5354 SIG: 9
+Lost connection to device.

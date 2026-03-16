@@ -16,7 +16,8 @@ async function getHost() {
         return;
     }
     const pc = new Pinecone({ apiKey });
-    const index = await pc.describeIndex('tadkasync-main');
+    const indexName = process.env.PINECONE_INDEX_NAME || 'tadkasync-main';
+    const index = await pc.describeIndex(indexName);
     console.log("HOST=" + index.host);
 }
 

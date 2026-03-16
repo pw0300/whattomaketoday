@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { DayPlan } from '../types';
 import { Share2, X, Printer, Barcode, Mic, Play, Download, Loader2, Sparkles, MessageCircle } from 'lucide-react';
 import { generateCookAudio } from '../services/geminiService';
+import { trackEvent } from '../services/analyticsService';
 
 interface Props {
   plan: DayPlan[];
@@ -16,13 +17,16 @@ const Receipt: React.FC<Props> = ({ plan, missingIngredients, onClose, onSend })
 
   const handleGenerateVoice = async () => {
     setIsGeneratingAudio(true);
+    void trackEvent('cook_audio_generate_start');
     const base64Wav = await generateCookAudio(plan);
     if (base64Wav) {
       const blob = await (await fetch(`data:audio/wav;base64,${base64Wav}`)).blob();
       const url = URL.createObjectURL(blob);
       setAudioUrl(url);
+      void trackEvent('cook_audio_generate_complete');
     } else {
       alert("Voice generation is currently disabled.");
+      void trackEvent('cook_audio_generate_failed');
     }
     setIsGeneratingAudio(false);
   };
@@ -40,6 +44,7 @@ const Receipt: React.FC<Props> = ({ plan, missingIngredients, onClose, onSend })
           title: 'Cook Instructions (Hindi)',
           text: 'TadkaSync Audio Briefing for the Cook.'
         });
+        void trackEvent('cook_audio_share');
       } else {
         const a = document.createElement('a');
         a.href = audioUrl;
@@ -47,9 +52,11 @@ const Receipt: React.FC<Props> = ({ plan, missingIngredients, onClose, onSend })
         document.body.appendChild(a);
         a.click();
         document.body.removeChild(a);
+        void trackEvent('cook_audio_download');
       }
     } catch (e) {
       console.error("Sharing failed", e);
+      void trackEvent('cook_audio_share_failed');
     }
   };
 
@@ -91,22 +98,28 @@ const Receipt: React.FC<Props> = ({ plan, missingIngredients, onClose, onSend })
                 <div className="flex-1 h-px bg-ink/20"></div>
               </div>
 
-              {plan.filter(d => d.lunch || d.dinner).map((d, i) => (
+              {plan.filter(d => d.breakfast || d.lunch || d.dinner).map((d, i) => (
                 <div key={i} className="mb-6 last:mb-0 border-l-2 border-ink/10 pl-4">
                   <div className="flex justify-between items-baseline mb-2">
                     <span className="font-black text-[13px] uppercase tracking-wider">{d.day}</span>
                     <span className="text-[8px] uppercase text-ink/30 font-bold">NODE {i + 1}</span>
                   </div>
                   <div className="space-y-3">
+                    {d.breakfast && (
+                      <div className="flex justify-between items-start gap-4">
+                        <span className="text-[9px] uppercase font-bold text-ink/30 shrink-0">Breakfast</span>
+                        <span className="flex-1 text-right font-bold leading-none">{d.breakfast.localName || d.breakfast.name}</span>
+                      </div>
+                    )}
                     {d.lunch && (
                       <div className="flex justify-between items-start gap-4">
-                        <span className="text-[9px] uppercase font-bold text-ink/30 shrink-0">AM</span>
+                        <span className="text-[9px] uppercase font-bold text-ink/30 shrink-0">Lunch</span>
                         <span className="flex-1 text-right font-bold leading-none">{d.lunch.localName || d.lunch.name}</span>
                       </div>
                     )}
                     {d.dinner && (
                       <div className="flex justify-between items-start gap-4">
-                        <span className="text-[9px] uppercase font-bold text-ink/30 shrink-0">PM</span>
+                        <span className="text-[9px] uppercase font-bold text-ink/30 shrink-0">Dinner</span>
                         <span className="flex-1 text-right font-bold leading-none">{d.dinner.localName || d.dinner.name}</span>
                       </div>
                     )}
@@ -143,7 +156,7 @@ const Receipt: React.FC<Props> = ({ plan, missingIngredients, onClose, onSend })
             <div className="pt-6 border-t-[2px] border-dashed border-ink/30 mt-6">
               <div className="flex justify-between text-xs font-bold uppercase mb-1">
                 <span>Planned Nodes</span>
-                <span>{plan.filter(d => d.lunch || d.dinner).length}</span>
+                <span>{plan.filter(d => d.breakfast || d.lunch || d.dinner).length}</span>
               </div>
               <div className="flex justify-between text-xl font-black uppercase mt-4 border-t-2 border-ink pt-2">
                 <span>Grand Total</span>
@@ -194,7 +207,10 @@ const Receipt: React.FC<Props> = ({ plan, missingIngredients, onClose, onSend })
           </div>
 
           <button
-            onClick={onSend}
+            onClick={() => {
+              void trackEvent('receipt_transmit');
+              onSend();
+            }}
             className="w-full bg-white text-ink py-4 font-black uppercase tracking-widest shadow-hard hover:translate-y-1 hover:shadow-none transition-all flex items-center justify-center gap-4 border-2 border-ink"
           >
             <Share2 size={22} strokeWidth={3} />

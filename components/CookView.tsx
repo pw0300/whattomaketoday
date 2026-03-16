@@ -22,8 +22,8 @@ const CookView: React.FC = () => {
         }
     }, []);
 
-    const todayIndex = new Date().getDay() - 1;
-    const safeTodayIndex = todayIndex < 0 ? 0 : todayIndex;
+    const todayIndex = (new Date().getDay() + 6) % 7;
+    const safeTodayIndex = Math.min(Math.max(todayIndex, 0), 6);
 
     const displayPlan = activeTab === 'today'
         ? plan[safeTodayIndex]
@@ -51,7 +51,7 @@ const CookView: React.FC = () => {
 
         const totalSteps = dish.instructions.length;
         const doneSteps = dish.instructions.filter((_, i) => completedSteps.has(`${dish.id}-step-${i}`)).length;
-        const progress = Math.round((doneSteps / totalSteps) * 100);
+        const progress = totalSteps === 0 ? 0 : Math.round((doneSteps / totalSteps) * 100);
 
         return (
             <div className="bg-white text-ink mb-16 border-4 border-ink shadow-[12px_12px_0px_0px_#18181b] rounded-none overflow-hidden">
@@ -175,12 +175,13 @@ const CookView: React.FC = () => {
             </div>
 
             <div className="p-6 max-w-4xl mx-auto mt-10">
-                {!displayPlan.lunch && !displayPlan.dinner && (
+                {!displayPlan.breakfast && !displayPlan.lunch && !displayPlan.dinner && (
                     <div className="py-40 text-center opacity-10 flex flex-col items-center">
                         <Timer size={120} strokeWidth={1} />
                         <p className="font-black text-5xl uppercase mt-8">Standby Mode</p>
                     </div>
                 )}
+                <MealCard title="BREAKFAST SERVICE" dish={displayPlan?.breakfast} />
                 <MealCard title="LUNCH SERVICE" dish={displayPlan?.lunch} />
                 <MealCard title="DINNER SERVICE" dish={displayPlan?.dinner} />
             </div>

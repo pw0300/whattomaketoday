@@ -1,4 +1,4 @@
-
+﻿
 import { Dish, Allergen } from './types';
 
 export const DAYS_OF_WEEK = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
@@ -7,8 +7,13 @@ export const STORAGE_KEYS = {
   PROFILE: 'tadkaSync_profile',
   PANTRY: 'tadkaSync_pantryStock',
   PLAN: 'tadkaSync_weeklyPlan',
-  INTRO: 'tadkaSync_introSeen'
+  INTRO: 'tadkaSync_introSeen',
+  CUISINE_RELAXED_NOTICE: 'tadkaSync_cuisineRelaxedNotice',
+  CONSENT: 'tadkaSync_consent',
+  RECOMMENDATION_ASSIGNMENTS: 'tadkaSync_recommendationAssignments'
 };
+
+export const LEGAL_VERSION = '2026-02-04';
 
 export const INITIAL_DISHES: Dish[] = [
   {
@@ -30,7 +35,7 @@ export const INITIAL_DISHES: Dish[] = [
     instructions: [
       'Blanch spinach leaves in boiling water for 2 mins, then plunge in ice water.',
       'Blend spinach with ginger and green chilies to a smooth paste.',
-      'Sauté chopped garlic and cumin in ghee until fragrant.',
+      'Saute chopped garlic and cumin in ghee until fragrant.',
       'Add spinach puree, salt, and garam masala. Cook for 5 mins.',
       'Stir in paneer cubes and fresh cream. Simmer for 2 mins and serve.'
     ],
@@ -129,7 +134,7 @@ export const INITIAL_DISHES: Dish[] = [
     ],
     instructions: [
       'Soak chickpeas overnight and pressure cook until tender.',
-      'Sauté onion ginger garlic paste in oil until golden brown.',
+      'Saute onion ginger garlic paste in oil until golden brown.',
       'Add tomato puree and cook until oil separates.',
       'Add chana masala powder, turmeric, and salt.',
       'Add cooked chickpeas and simmer for 15 mins to thicken gravy.'
@@ -138,3 +143,4 @@ export const INITIAL_DISHES: Dish[] = [
     allergens: []
   },
 ];
+

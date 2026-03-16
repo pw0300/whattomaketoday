@@ -407,14 +407,6 @@ export const STARTER_RECIPES: Dish[] = [
         healthTags: []
     },
     {
-        id: 'variety-roti-sabzi', name: 'Roti with Sabzi', localName: 'रोटी सब्जी',
-        description: 'Whole wheat bread with seasonal vegetables', cuisine: 'North Indian', type: 'Dinner',
-        image: 'https://picsum.photos/400/400?random=47', tags: ['Vegetarian', 'Vegan', 'Traditional'],
-        allergens: [Allergen.Gluten], macros: { calories: 250, protein: 8, carbs: 40, fat: 7 },
-        ingredients: [{ name: 'Whole Wheat Flour', quantity: '1 cup', category: 'Pantry' }], instructions: [],
-        healthTags: ['High-Fiber']
-    },
-    {
         id: 'variety-dahi-chawal', name: 'Dahi Chawal', localName: 'दही चावल',
         description: 'Cooling curd rice', cuisine: 'South Indian', type: 'Lunch',
         image: 'https://picsum.photos/400/400?random=48', tags: ['Vegetarian', 'Light', 'Cooling'],
@@ -454,6 +446,7 @@ export function filterStarterRecipes(profile: { dietaryPreference: DietaryPrefer
         // Check dietary preference
         if (profile.dietaryPreference === 'Vegetarian' && dish.tags.includes('Non-Veg')) return false;
         if (profile.dietaryPreference === 'Vegan' && (dish.tags.includes('Non-Veg') || dish.allergens.includes(Allergen.Dairy))) return false;
+        if (profile.dietaryPreference === 'Non-Vegetarian' && !dish.tags.includes('Non-Veg')) return false;
 
         // Check cuisine preference (if any selected)
         if (profile.cuisines && profile.cuisines.length > 0) {

@@ -5,16 +5,29 @@
   "type": "module",
   "scripts": {
     "dev": "vite --port 3000",
-    "build": "vite build",
+    "build": "npm run generate:sitemap && vite build",
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
     "test:e2e:ui": "playwright test --ui",
+    "typecheck": "tsc --noEmit",
+    "typecheck:strict": "tsc -p tsconfig.strict.json --noEmit",
+    "check:env": "node scripts/checkEnv.mjs",
+    "check:bundle": "node scripts/checkBundle.mjs",
+    "generate:sitemap": "node scripts/generateSitemap.mjs",
+    "preflight": "npm run check:env && npm run build && npm run check:bundle && npm run typecheck:strict",
     "setup:pinecone": "npx tsx scripts/setupPinecone.ts",
     "ingest:kg": "npx tsx scripts/ingestKnowledgeGraph.ts",
     "ingest:kg:verify": "npx tsx scripts/verify_pinecone_counts.ts",
-    "ingest:cached": "npx tsx scripts/ingestCachedDishes.ts"
+    "ingest:cached": "npx tsx scripts/ingestCachedDishes.ts",
+    "migrate:pinecone": "npx tsx scripts/migratePineconeIndex.ts",
+    "audit:pinecone:recommendations": "node scripts/auditPineconeRecommendations.mjs",
+    "test:evals:recommendations": "vitest run evals/recommendation-quality.test.ts",
+    "seed:reference:dishes": "node scripts/seedReferenceDishes.mjs",
+    "seed:reference:dishes:dry": "node scripts/seedReferenceDishes.mjs --dry-run",
+    "generate:reference:dishes:open": "node scripts/generateOpenReferenceDishes.mjs",
+    "rebuild:pinecone:recommendations": "node scripts/rebuildRecommendationNamespace.mjs"
   },
   "dependencies": {
     "@google/genai": "^1.34.0",
@@ -52,3 +65,10 @@
     "vitest": "^4.0.16"
   }
 }
+
+
+
+
+
+
+

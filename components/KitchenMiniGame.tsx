@@ -43,6 +43,7 @@ const KitchenMiniGame: React.FC = () => {
         if (e.cancelable) e.preventDefault();
         handleMove(e.touches[0].clientX);
     };
+    const onPointerMove = (e: React.PointerEvent) => handleMove(e.clientX);
 
     // Game Loop: Spawn Objects
     useEffect(() => {
@@ -93,6 +94,7 @@ const KitchenMiniGame: React.FC = () => {
             ref={gameRef}
             onMouseMove={onMouseMove}
             onTouchMove={onTouchMove}
+            onPointerMove={onPointerMove}
             className="relative w-full h-56 bg-black/10 rounded-3xl overflow-hidden cursor-none touch-none border border-white/5 group shadow-inner"
         >
             {/* HUD */}
@@ -140,9 +142,9 @@ const KitchenMiniGame: React.FC = () => {
             {/* Basket */}
             <motion.div
                 ref={basketRef}
-                animate={{ x: `calc(${basketX}% - 2rem)` }}
+                animate={{ left: `${basketX}%` }}
                 transition={{ type: 'spring', damping: 25, stiffness: 250 }}
-                className="absolute bottom-6 w-16 h-10 pointer-events-none flex items-end justify-center"
+                className="absolute bottom-6 w-16 h-10 pointer-events-none flex items-end justify-center -translate-x-1/2"
             >
                 <div className="relative w-full h-full">
                     {/* Glow */}

@@ -59,6 +59,7 @@ const createDish = (name: string, localName?: string): Dish => ({
 
 const createDayPlan = (day: string, lunch: Dish | null, dinner: Dish | null): DayPlan => ({
     day,
+    breakfast: null,
     lunch,
     dinner,
     isLocked: false
@@ -301,6 +302,31 @@ describe('generateCookInstructions - WhatsApp Message Generation', () => {
 
         expect(global.fetch).toHaveBeenCalledWith('/api/generate', expect.objectContaining({
             body: expect.stringContaining('Vegetarian')
+        }));
+    });
+
+    it('should honor explicit language mode in prompt', async () => {
+        const mockResponse = {
+            reasoning: 'English instructions requested.',
+            whatsapp_message: 'Today menu: make dal for lunch.'
+        };
+
+        (global.fetch as any).mockResolvedValue({
+            ok: true,
+            json: async () => mockResponse
+        });
+
+        const plan: DayPlan[] = [
+            createDayPlan('Monday', createDish('Dal Fry'), null)
+        ];
+
+        await generateCookInstructions(plan, baseProfile, 'English');
+
+        expect(global.fetch).toHaveBeenCalledWith('/api/generate', expect.objectContaining({
+            body: expect.stringContaining('Language Mode: English')
+        }));
+        expect(global.fetch).toHaveBeenCalledWith('/api/generate', expect.objectContaining({
+            body: expect.stringContaining("Today's Menu")
         }));
     });
 

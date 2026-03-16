@@ -29,6 +29,7 @@ describe('geminiService - Cook Instructions', () => {
         const mockPlan: DayPlan[] = [
             {
                 day: 'Monday',
+                breakfast: null,
                 lunch: {
                     id: '1', name: 'Dal Fry', localName: 'Dal', type: 'Lunch', cuisine: 'Indian',
                     description: '', ingredients: [], instructions: [],
@@ -60,6 +61,7 @@ describe('geminiService - Cook Instructions', () => {
         const mockPlan: DayPlan[] = [
             {
                 day: 'Monday',
+                breakfast: null,
                 lunch: {
                     id: '1', name: 'Dal Fry', localName: 'Dal', type: 'Lunch', cuisine: 'Indian',
                     description: '', ingredients: [], instructions: [],

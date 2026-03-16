@@ -31,6 +31,7 @@ vi.mock('./pineconeService', () => ({
         search: vi.fn().mockResolvedValue([]),
         upsert: vi.fn().mockResolvedValue(undefined),
         hybridSearch: vi.fn().mockResolvedValue([]),
+        expandedSearch: vi.fn().mockResolvedValue([]),
         isAvailable: vi.fn().mockReturnValue(false)
     }
 }));
@@ -139,24 +140,21 @@ describe('geminiService', () => {
 
 
     describe('generateNewDishes', () => {
-        it('should generate dishes via API when cache is empty', async () => {
+        it('should serve a local-first deck before calling the API when starter dishes are sufficient', async () => {
             // Mock window to pass check in secureGenerate
             (global as any).window = {};
 
-            const mockResponse = {
-                name: 'Test Dish',
-                description: 'A delicious test dish with amazing flavors.',
-                cuisine: 'Italian',
-                type: 'Dinner',
-                tags: ['Tasty'],
-                healthTags: ['Healthy'],
-                macros: { calories: 350 }
-            };
-
-            // Mock fetch to return success
             (global.fetch as any).mockResolvedValue({
                 ok: true,
-                json: async () => mockResponse
+                json: async () => ({
+                    name: 'Test Dish',
+                    description: 'A delicious test dish with amazing flavors.',
+                    cuisine: 'Italian',
+                    type: 'Dinner',
+                    tags: ['Tasty'],
+                    healthTags: ['Healthy'],
+                    macros: { calories: 350 }
+                })
             });
 
             const profile: any = {
@@ -169,12 +167,13 @@ describe('geminiService', () => {
 
             const result = await generateNewDishes(2, profile);
 
-            // Should return dishes (exact count depends on buffer logic)
             expect(result.length).toBeGreaterThan(0);
-            expect(result[0].name).toBe('Test Dish');
-        });
+            expect(result.every((dish) => typeof dish.name === 'string' && dish.name.length > 0)).toBe(true);
+            expect((global.fetch as any)).not.toHaveBeenCalled();
+        });
 
-        it('should handle API failure gracefully', async () => {
+
+        it('should handle API failure gracefully with local fallback dishes', async () => {
             (global.fetch as any).mockRejectedValue(new Error("Network Error"));
 
             const profile: any = {
@@ -187,8 +186,8 @@ describe('geminiService', () => {
 
             const result = await generateNewDishes(1, profile);
 
-            // Should return empty array, not crash
-            expect(result).toHaveLength(0);
+            expect(result.length).toBeGreaterThan(0);
+            expect(result.every((dish) => typeof dish.name === 'string' && dish.name.length > 0)).toBe(true);
         });
     });
 });
@@ -262,38 +261,39 @@ describe('isValidDish - Dish Validation', () => {
 // --- Prompt Building Tests ---
 describe('buildRecipePrompt - Recipe Generation Prompt', () => {
 
-    it('should include CRITICAL prefix when constraints provided', () => {
-        const prompt = buildRecipePrompt('Diet: Vegetarian. No: Nuts.');
-        expect(prompt).toContain('CRITICAL:');
+    it('should include CRITICAL prefix when constraints provided', async () => {
+        const prompt = await buildRecipePrompt('Diet: Vegetarian. No: Nuts.');
+        expect(prompt).toContain('CRITICAL');
         expect(prompt).toContain('Diet: Vegetarian. No: Nuts.');
     });
 
-    it('should include cuisine and technique in prompt', () => {
-        const prompt = buildRecipePrompt('');
+    it('should include cuisine and technique in prompt', async () => {
+        const prompt = await buildRecipePrompt('');
         // e.g. "Italian grilled dish"
         expect(prompt).toMatch(/(Italian|Thai|Indian|Chinese|Mediterranean)/);
-        expect(prompt).toMatch(/(grilled|roasted|stir-fried|steamed|sautéed)/);
+        expect(prompt).toMatch(/(grilled|roasted|stir-fried|steamed|sauteed|dum cooked|tandoori)/);
     });
 
-    it('should NOT include verbose JSON schema in prompt text (handled by API)', () => {
-        const prompt = buildRecipePrompt('');
+    it('should NOT include verbose JSON schema in prompt text (handled by API)', async () => {
+        const prompt = await buildRecipePrompt('');
         expect(prompt).not.toContain('Return JSON');
         expect(prompt).not.toContain('macros');
     });
 
-    it('should NOT include rules section (handled by schema)', () => {
-        const prompt = buildRecipePrompt('');
+    it('should NOT include rules section (handled by schema)', async () => {
+        const prompt = await buildRecipePrompt('');
         expect(prompt).not.toContain('RULES');
     });
 
-    it('should work with empty constraints', () => {
-        const prompt = buildRecipePrompt('');
-        expect(prompt).not.toContain('CRITICAL:');
+    it('should work with empty constraints', async () => {
+        const prompt = await buildRecipePrompt('');
+        expect(prompt).not.toContain('CRITICAL CONSTRAINTS:');
+        expect(prompt).toContain('Generate a');
         expect(prompt).toContain('dish');
     });
 
-    it('should use user cuisines when provided', () => {
-        const prompt = buildRecipePrompt('', ['Indian', 'Thai']);
+    it('should use user cuisines when provided', async () => {
+        const prompt = await buildRecipePrompt('', ['Indian', 'Thai']);
         // Should contain one of the user's cuisines
         const hasUserCuisine = prompt.includes('Indian') || prompt.includes('Thai');
         expect(hasUserCuisine).toBe(true);
@@ -314,3 +314,6 @@ describe('buildSeededRecipePrompt - Seeded Recipe Prompt', () => {
         expect(prompt).toContain('Diet: Vegetarian');
     });
 });
+
+
+

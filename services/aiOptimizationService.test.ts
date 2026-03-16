@@ -5,14 +5,14 @@ import {
     embeddingCache,
     requestCoalescer,
     checkSemanticDuplicate,
-    getTokenBudget,
-    TaskType
+    getTokenBudget
 } from './aiOptimizationService';
 
 // Mock pineconeService
 vi.mock('./pineconeService', () => ({
     pineconeService: {
         search: vi.fn(),
+        hybridSearch: vi.fn(),
     }
 }));
 
@@ -24,24 +24,29 @@ describe('AI Optimization Service', () => {
     describe('Adaptive Model Selection', () => {
         it('should select correct model for feed task', () => {
             const config = selectModel('feed');
-            expect(config.model).toBe('gemini-2.0-flash'); // Fast model
+            expect(config.model).toBe('gemini-2.5-flash'); // Fast model
             expect(config.maxOutputTokens).toBe(300);
+        });
+
+        it('should keep standard model for low complexity feed tasks', () => {
+            const config = selectModel('feed', 'low');
+            expect(config.model).toBe('gemini-2.5-flash');
         });
 
         it('should select correct model for analysis task', () => {
             const config = selectModel('analyze');
-            expect(config.model).toBe('gemini-2.0-flash'); // Capable model
+            expect(config.model).toBe('gemini-2.5-flash'); // Capable model
             expect(config.maxOutputTokens).toBe(1500);
         });
 
         it('should select correct model for enrichment', () => {
             const config = selectModel('enrich');
-            expect(config.model).toBe('gemini-2.0-flash'); // Balanced model
+            expect(config.model).toBe('gemini-2.5-flash'); // Balanced model
         });
 
         it('should select correct model for cooking', () => {
             const config = selectModel('cook');
-            expect(config.model).toBe('gemini-3-flash-preview'); // Reasoning model
+            expect(config.model).toBe('gemini-2.5-flash'); // Reasoning model
         });
     });
 
@@ -110,13 +115,13 @@ describe('AI Optimization Service', () => {
     // 4. Semantic Deduplication
     describe('Semantic Deduplication', () => {
         it('should allow generation if no similar dish found', async () => {
-            (pineconeService.search as any).mockResolvedValue([]);
+            (pineconeService.hybridSearch as any).mockResolvedValue([]);
             const result = await checkSemanticDuplicate('New Dish', 'Italian');
             expect(result.shouldGenerate).toBe(true);
         });
 
         it('should prevent generation if highly similar dish exists', async () => {
-            (pineconeService.search as any).mockResolvedValue([{
+            (pineconeService.hybridSearch as any).mockResolvedValue([{
                 score: 0.98,
                 metadata: { name: 'Existing Dish' }
             }]);
@@ -126,7 +131,7 @@ describe('AI Optimization Service', () => {
         });
 
         it('should allow generation if similarity is below threshold', async () => {
-            (pineconeService.search as any).mockResolvedValue([{
+            (pineconeService.hybridSearch as any).mockResolvedValue([{
                 score: 0.80, // Below 0.95 default
                 metadata: { name: 'Somewhat Similar' }
             }]);

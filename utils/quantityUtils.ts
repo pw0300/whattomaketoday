@@ -5,11 +5,11 @@
 export const parseQuantity = (qty: string): number | null => {
     const clean = qty.trim();
     const mixedMatch = clean.match(/^(\d+)[\s-](\d+)\/(\d+)$/);
-    if (mixedMatch) return parseInt(mixedMatch[1]) + (parseInt(mixedMatch[2]) / parseInt(mixedMatch[3]));
+    if (mixedMatch) return parseInt(mixedMatch[1]!) + (parseInt(mixedMatch[2]!) / parseInt(mixedMatch[3]!));
     const fractionMatch = clean.match(/^(\d+)\/(\d+)$/);
-    if (fractionMatch) return parseInt(fractionMatch[1]) / parseInt(fractionMatch[2]);
+    if (fractionMatch) return parseInt(fractionMatch[1]!) / parseInt(fractionMatch[2]!);
     const decimalMatch = clean.match(/^(\d+(\.\d+)?)$/);
-    if (decimalMatch) return parseFloat(decimalMatch[1]);
+    if (decimalMatch) return parseFloat(decimalMatch[1]!);
     return null;
 };
 
@@ -34,7 +34,7 @@ export const getScaledQuantity = (rawQty: string, servings: number): string => {
     if (servings === 1) return rawQty;
     const match = rawQty.match(/^([\d\s\/\.-]+)(.*)$/);
     if (match) {
-        const numberPart = match[1].trim();
+        const numberPart = match[1]!.trim();
         const textPart = match[2];
         const val = parseQuantity(numberPart);
         if (val !== null) {

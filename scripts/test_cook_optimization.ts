@@ -7,19 +7,19 @@ async function testContext() {
 
     // Case 1: No constraints
     console.log("\n1. Normal User (No constraints):");
-    const ctx1 = knowledgeGraph.getRelevantSafetyContext([], []);
+    const ctx1 = await knowledgeGraph.getRelevantSafetyContext([], []);
     console.log("Context Length:", ctx1.length);
     console.log("Content:", ctx1);
 
     // Case 2: Dairy Allergy
     console.log("\n2. Dairy Allergic User:");
-    const ctx2 = knowledgeGraph.getRelevantSafetyContext(['Dairy'], []);
+    const ctx2 = await knowledgeGraph.getRelevantSafetyContext(['Dairy'], []);
     console.log("Context Length:", ctx2.length);
     console.log("Content:", ctx2);
 
     // Case 3: Diabetes
     console.log("\n3. Diabetic User:");
-    const ctx3 = knowledgeGraph.getRelevantSafetyContext([], ['Diabetes']);
+    const ctx3 = await knowledgeGraph.getRelevantSafetyContext([], ['Diabetes']);
     console.log("Context Length:", ctx3.length);
     console.log("Content Scan (contains 'Rice'?):", ctx3.includes('Rice') || ctx3.includes('rice'));
 

@@ -2,6 +2,8 @@ import React, { useEffect, useState, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Sparkles, ChefHat, Utensils, Gamepad2 } from 'lucide-react';
 import KitchenMiniGame from './KitchenMiniGame';
+import { STORAGE_KEYS } from '../constants';
+import { getLocalItem, removeLocalItem } from '../utils/storage';
 
 interface CuratingScreenProps {
     dishesLoaded: number;
@@ -28,6 +30,7 @@ const CuratingScreen: React.FC<CuratingScreenProps> = ({
 }) => {
     const [messageIndex, setMessageIndex] = useState(0);
     const [showComplete, setShowComplete] = useState(false);
+    const [showCuisineRelaxNotice, setShowCuisineRelaxNotice] = useState(false);
     const progress = Math.min((dishesLoaded / targetDishes) * 100, 100);
 
     // Ref to track latest dish count (avoids stale closure in timeout)
@@ -43,6 +46,26 @@ const CuratingScreen: React.FC<CuratingScreenProps> = ({
         }, 2500);
         return () => clearInterval(timer);
     }, []);
+
+    // Surface a one-time note if cuisine filtering is relaxed in the background.
+    useEffect(() => {
+        if (showCuisineRelaxNotice) return;
+        const relaxed = getLocalItem(STORAGE_KEYS.CUISINE_RELAXED_NOTICE);
+        if (relaxed === 'true') {
+            setShowCuisineRelaxNotice(true);
+            removeLocalItem(STORAGE_KEYS.CUISINE_RELAXED_NOTICE);
+        }
+    }, [messageIndex, showCuisineRelaxNotice]);
+
+    useEffect(() => {
+        let timeout: ReturnType<typeof setTimeout> | null = null;
+        if (showCuisineRelaxNotice) {
+            timeout = setTimeout(() => setShowCuisineRelaxNotice(false), 6000);
+        }
+        return () => {
+            if (timeout) clearTimeout(timeout);
+        };
+    }, [showCuisineRelaxNotice]);
 
     // BOUNTY FIX: Store timeout refs to prevent double-firing
     const completionTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -69,7 +92,7 @@ const CuratingScreen: React.FC<CuratingScreenProps> = ({
     // Timeout fallback (30s max wait) - uses ref to get latest dish count
     useEffect(() => {
         fallbackTimeoutRef.current = setTimeout(() => {
-            if (dishesLoadedRef.current >= 5) {
+            if (dishesLoadedRef.current >= 3) {
                 safeComplete();
             }
         }, 30000);
@@ -178,6 +201,21 @@ const CuratingScreen: React.FC<CuratingScreenProps> = ({
 
                 {/* Cuisine Hint */}
                 <p className="text-sm text-[#F9C74F]/70 mb-6">{cuisineHint}</p>
+
+                {/* Cuisine Relaxed Note */}
+                <AnimatePresence>
+                    {showCuisineRelaxNotice && (
+                        <motion.div
+                            initial={{ opacity: 0, y: 6 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            exit={{ opacity: 0, y: -6 }}
+                            className="text-xs text-[#F9C74F] bg-white/5 border border-white/10 rounded-full px-3 py-1 inline-flex items-center gap-2 mb-4"
+                        >
+                            <Sparkles size={12} />
+                            <span>Expanded cuisines to keep your menu full.</span>
+                        </motion.div>
+                    )}
+                </AnimatePresence>
 
                 {/* Mini Game Container */}
                 <div className="mb-8 w-full">

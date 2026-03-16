@@ -1,5 +1,4 @@
 import React from 'react';
-import { motion } from 'framer-motion';
 import { ChefHat, ArrowRight } from 'lucide-react';
 import { UserProfile } from '../../types';
 
@@ -18,11 +17,11 @@ const WelcomeStep: React.FC<Props> = ({ profile, onProfileChange, onNext }) => {
                 </div>
 
                 <h2 className="text-3xl font-display font-black text-ink">
-                    Hi, I'm <span className="text-brand-500">TadkaSync</span>.
+                    Welcome to <span className="text-brand-500">TadkaSync</span>.
                 </h2>
 
-                <p className="text-ink-light max-w-xs leading-relaxed">
-                    I'm your new AI kitchen assistant. I'll help you plan meals, track your pantry, and prevent food waste.
+                <p className="text-ink-light max-w-sm leading-relaxed">
+                    I help Indian households plan the week around pantry stock, health needs, and everyday cravings without losing variety.
                 </p>
 
                 <div className="w-full max-w-xs pt-4">
@@ -46,7 +45,7 @@ const WelcomeStep: React.FC<Props> = ({ profile, onProfileChange, onNext }) => {
                     disabled={!profile.name || profile.name.trim().length < 2}
                     className="w-full bg-ink text-white py-4 rounded-xl font-bold uppercase tracking-widest hover:bg-black transition-all flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
                 >
-                    Let's Get Cooking <ArrowRight size={16} />
+                    Continue <ArrowRight size={16} />
                 </button>
             </div>
         </div>

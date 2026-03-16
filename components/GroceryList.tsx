@@ -1,8 +1,10 @@
 import React, { useMemo, useState, useEffect } from 'react';
 import { DayPlan, PantryItem } from '../types';
 import { generateGroceryList, GroceryItem } from '../services/groceryService';
-import { getCommerceLinks } from '../utils/commerceUtils';
+import { getCommerceLinks, generateBlinkitLink } from '../utils/commerceUtils';
 import { Share2, CheckSquare, Square, ShoppingCart, Plus, Trash2, XCircle, Utensils, ExternalLink } from 'lucide-react';
+import { getLocalJSON, setLocalJSON } from '../utils/storage';
+import { trackEvent } from '../services/analyticsService';
 
 interface Props {
   plan: DayPlan[];
@@ -14,19 +16,27 @@ interface Props {
 const GroceryList: React.FC<Props> = ({ plan, pantryStock, onToggleItem, onPrintTicket }) => {
   const [customItems, setCustomItems] = useState<string[]>([]);
   const [newItemInput, setNewItemInput] = useState('');
+  const [forceBuyItems, setForceBuyItems] = useState<string[]>([]);
 
   // Load custom items from local storage on mount
   useEffect(() => {
-    const saved = localStorage.getItem('tadkaSync_customGrocery');
-    if (saved) {
-      setCustomItems(JSON.parse(saved));
-    }
+    const saved = getLocalJSON<string[]>('tadkaSync_customGrocery', []);
+    if (saved.length > 0) setCustomItems(saved);
   }, []);
 
   // Save custom items when changed
   useEffect(() => {
-    localStorage.setItem('tadkaSync_customGrocery', JSON.stringify(customItems));
+    setLocalJSON('tadkaSync_customGrocery', customItems);
   }, [customItems]);
+
+  useEffect(() => {
+    const saved = getLocalJSON<string[]>('tadkaSync_forceBuy', []);
+    if (saved.length > 0) setForceBuyItems(saved);
+  }, []);
+
+  useEffect(() => {
+    setLocalJSON('tadkaSync_forceBuy', forceBuyItems);
+  }, [forceBuyItems]);
 
   // Helper for Custom Items checks (Service handles Plan items)
   const checkStockForCustom = (needed: string) => {
@@ -35,20 +45,33 @@ const GroceryList: React.FC<Props> = ({ plan, pantryStock, onToggleItem, onPrint
     return pantryStock.some(s => clean(s.name) === target && (s.quantityType === 'binary' || s.quantityLevel > 0));
   };
 
+  const normalize = (value: string) => value.toLowerCase().trim().replace(/s$/, '');
+
+  const getPantryMatch = (name: string) => {
+    const target = normalize(name);
+    return pantryStock.find(item => {
+      const current = normalize(item.name);
+      return current === target || current.includes(target) || target.includes(current);
+    });
+  };
+
   const handleAddCustom = () => {
     if (newItemInput.trim()) {
       setCustomItems(prev => [...prev, newItemInput.trim()]);
       setNewItemInput('');
+      void trackEvent('grocery_custom_add');
     }
   };
 
   const removeCustom = (item: string) => {
     setCustomItems(prev => prev.filter(i => i !== item));
+    void trackEvent('grocery_custom_remove');
   };
 
   const handleClearCompleted = () => {
     const activeCustoms = customItems.filter(i => !checkStockForCustom(i));
     setCustomItems(activeCustoms);
+    void trackEvent('grocery_custom_clear');
   };
 
   // Group and AGGREGATE ingredients using Service
@@ -98,8 +121,14 @@ const GroceryList: React.FC<Props> = ({ plan, pantryStock, onToggleItem, onPrint
   const lists = Object.values(categorizedIngredients);
   const totalItems = lists.reduce((acc, list) => acc + list.length, 0);
   // Count stocked items
-  const checkedItems = lists.flat().filter(i => i.isStocked).length;
+  const checkedItems = lists.flat().filter(i => i.isStocked && !forceBuyItems.includes(i.name)).length;
   const progress = totalItems > 0 ? (checkedItems / totalItems) * 100 : 0;
+
+  const activeForOrder = lists
+    .flat()
+    .filter(item => !item.isStocked || forceBuyItems.includes(item.name))
+    .map(item => item.name);
+  const blinkitQuery = activeForOrder.slice(0, 8).join(' ');
 
   return (
     <div className="flex flex-col h-full bg-paper">
@@ -108,13 +137,30 @@ const GroceryList: React.FC<Props> = ({ plan, pantryStock, onToggleItem, onPrint
           <h2 className="text-2xl font-black uppercase text-ink">Shopping List</h2>
           <p className="font-mono text-xs text-gray-600">List</p>
         </div>
-        <button
-          onClick={onPrintTicket}
-          className="bg-white text-ink border-2 border-ink px-4 py-2 font-bold uppercase shadow-hard hover:shadow-none hover:translate-y-1 transition flex items-center gap-2 text-xs"
-        >
-          <Share2 size={16} />
-          Share
-        </button>
+        <div className="flex items-center gap-2">
+          {activeForOrder.length > 0 && (
+            <a
+              href={generateBlinkitLink(blinkitQuery)}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() => void trackEvent('grocery_order_click', { vendor: 'blinkit', items: activeForOrder.length })}
+              className="bg-[#F8CB46] text-black border-2 border-ink px-3 py-2 font-black uppercase shadow-hard hover:shadow-none hover:translate-y-1 transition flex items-center gap-2 text-[10px]"
+            >
+              <ShoppingCart size={14} />
+              Order via Blinkit
+            </a>
+          )}
+          <button
+            onClick={() => {
+              void trackEvent('grocery_share');
+              onPrintTicket();
+            }}
+            className="bg-white text-ink border-2 border-ink px-4 py-2 font-bold uppercase shadow-hard hover:shadow-none hover:translate-y-1 transition flex items-center gap-2 text-xs"
+          >
+            <Share2 size={16} />
+            Share
+          </button>
+        </div>
       </div>
 
       {/* Progress Bar */}
@@ -153,7 +199,9 @@ const GroceryList: React.FC<Props> = ({ plan, pantryStock, onToggleItem, onPrint
           // 1. Unchecked first
           // 2. Then Alphabetical by Name
           const sortedList = [...items].sort((a, b) => {
-            if (a.isStocked !== b.isStocked) return a.isStocked ? 1 : -1;
+            const aChecked = a.isStocked && !forceBuyItems.includes(a.name);
+            const bChecked = b.isStocked && !forceBuyItems.includes(b.name);
+            if (aChecked !== bChecked) return aChecked ? 1 : -1;
             return a.name.localeCompare(b.name);
           });
 
@@ -162,9 +210,28 @@ const GroceryList: React.FC<Props> = ({ plan, pantryStock, onToggleItem, onPrint
               <h3 className="font-mono text-xs font-bold bg-ink text-white inline-block px-2 py-1 mb-3 uppercase">{category}</h3>
               <div className="space-y-1">
                 {sortedList.map((item, idx) => {
-                  const isChecked = item.isStocked;
+                  const isForced = forceBuyItems.includes(item.name);
+                  const isChecked = item.isStocked && !isForced;
                   const isCustom = category === 'Custom';
                   const key = `${item.name}-${idx}`;
+                  const pantryMatch = !isCustom ? getPantryMatch(item.name) : null;
+                  const pantryInfo = pantryMatch
+                    ? pantryMatch.quantityType === 'discrete'
+                      ? `You have ${pantryMatch.quantityLevel} ${pantryMatch.name}`
+                      : pantryMatch.quantityType === 'loose'
+                        ? `You have ${pantryMatch.name} (${pantryMatch.quantityLevel === 3 ? 'high' : pantryMatch.quantityLevel === 2 ? 'med' : 'low'})`
+                        : `In pantry`
+                    : '';
+
+                  const handleToggle = () => {
+                    if (item.isStocked) {
+                      if (isForced) {
+                        setForceBuyItems(prev => prev.filter(n => n !== item.name));
+                      }
+                      return;
+                    }
+                    onToggleItem(item.name);
+                  };
 
                   return (
                     <div
@@ -172,7 +239,7 @@ const GroceryList: React.FC<Props> = ({ plan, pantryStock, onToggleItem, onPrint
                       className={`flex items-start gap-3 p-2 transition group ${isChecked ? 'opacity-40 bg-gray-50' : 'hover:bg-yellow-50'}`}
                     >
                       <div
-                        onClick={() => onToggleItem(item.name)}
+                        onClick={handleToggle}
                         className={`mt-0.5 text-ink transition-colors cursor-pointer group-hover:text-brand-600`}
                       >
                         {isChecked ? <CheckSquare size={18} strokeWidth={2} /> : <Square size={18} strokeWidth={2} />}
@@ -185,6 +252,19 @@ const GroceryList: React.FC<Props> = ({ plan, pantryStock, onToggleItem, onPrint
                           {!isCustom && (
                             <div className="flex flex-col gap-0.5 mt-0.5">
                               <span className="font-mono text-xs text-gray-700 font-bold">{item.quantity}</span>
+                              {item.isStocked && !isForced && (
+                                <span className="text-[9px] uppercase text-green-600 font-bold flex items-center gap-1">
+                                  <CheckSquare size={10} /> In Pantry {pantryInfo ? `- ${pantryInfo}` : ''}
+                                </span>
+                              )}
+                              {item.isStocked && !isForced && (
+                                <button
+                                  onClick={() => setForceBuyItems(prev => prev.includes(item.name) ? prev : [...prev, item.name])}
+                                  className="mt-1 w-fit text-[9px] uppercase font-bold text-amber-700 border border-amber-200 bg-amber-50 px-2 py-1 rounded-md hover:bg-amber-100"
+                                >
+                                  Buy Anyway
+                                </button>
+                              )}
                               {/* CONTEXT: Show source(s) with expandable breakdown */}
                               {(() => {
                                 const hasMultipleSources = item.sourceDishes.length > 1;
@@ -192,7 +272,7 @@ const GroceryList: React.FC<Props> = ({ plan, pantryStock, onToggleItem, onPrint
                                 return hasMultipleSources ? (
                                   <details className="text-[9px] uppercase text-gray-400 cursor-pointer">
                                     <summary className="flex items-center gap-1 hover:text-gray-600">
-                                      <Utensils size={8} /> {item.sourceDishes.length} dishes
+                                      <Utensils size={8} /> For {item.sourceDishes.length} dishes
                                     </summary>
                                     <ul className="mt-1 ml-3 space-y-0.5 text-gray-500">
                                       {item.sourceDishes.map((s, i) => (
@@ -205,7 +285,7 @@ const GroceryList: React.FC<Props> = ({ plan, pantryStock, onToggleItem, onPrint
                                   </details>
                                 ) : (
                                   <span className="text-[9px] uppercase text-gray-400 flex items-center gap-1">
-                                    <Utensils size={8} /> {item.sourceDishes[0]}
+                                    <Utensils size={8} /> For: {item.sourceDishes[0]}
                                   </span>
                                 );
                               })()}

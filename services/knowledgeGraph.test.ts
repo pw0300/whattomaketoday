@@ -6,14 +6,15 @@ describe('Knowledge Graph Service', () => {
 
     // Reset or re-instantiate if needed, but it's a singleton.
     // For unit tests, we rely on its initial state from JSON.
+    // Assuming ensureLoaded() is handled or mocked if typical usage requires it.
 
-    it('should validate known ingredients', () => {
-        expect(knowledgeGraph.validateIngredient('Paneer')).toBe(true);
-        expect(knowledgeGraph.validateIngredient('Chicken')).toBe(true);
-        expect(knowledgeGraph.validateIngredient('Unobtainium')).toBe(false);
+    it('should validate known ingredients', async () => {
+        expect(await knowledgeGraph.validateIngredient('Paneer')).toBe(true);
+        expect(await knowledgeGraph.validateIngredient('Chicken')).toBe(true);
+        expect(await knowledgeGraph.validateIngredient('Unobtainium')).toBe(false);
     });
 
-    it('should learn new ingredients from dishes', () => {
+    it('should learn new ingredients from dishes', async () => {
         const weirdDish = {
             ingredients: [
                 { name: 'Dragonfruit', category: 'Produce' },
@@ -22,23 +23,24 @@ describe('Knowledge Graph Service', () => {
         };
 
         // Before learning
-        expect(knowledgeGraph.validateIngredient('Dragonfruit')).toBe(false);
+        expect(await knowledgeGraph.validateIngredient('Dragonfruit')).toBe(false);
 
-        // Learn
-        knowledgeGraph.learnFromDish(weirdDish);
+        // Learn and wait for in-memory graph update
+        await knowledgeGraph.learnFromDish(weirdDish);
 
         // After learning
-        expect(knowledgeGraph.validateIngredient('Dragonfruit')).toBe(true);
-        const newIng = knowledgeGraph.getIngredient('Dragonfruit');
+        expect(await knowledgeGraph.validateIngredient('Dragonfruit')).toBe(true);
+        const newIng = await knowledgeGraph.getIngredient('Dragonfruit');
         expect(newIng?.tier).toBe('Exotic');
         expect(newIng?.category).toBe('Produce');
 
         // Check Inference
-        const cashewCheese = knowledgeGraph.getIngredient('Cashew Cheese');
-        expect(cashewCheese?.allergens).toContain(Allergen.Nuts);
+        const cashewCheese = await knowledgeGraph.getIngredient('Cashew Cheese');
+        // Safely check allergens
+        expect(cashewCheese!.allergens).toContain(Allergen.Nuts);
     });
 
-    it('should strict filter unsafe dishes', () => {
+    it('should strict filter unsafe dishes', async () => {
         // Setup User with Dairy Allergy
         const userAllergens = [Allergen.Dairy];
 
@@ -58,7 +60,7 @@ describe('Knowledge Graph Service', () => {
             ]
         };
 
-        expect(knowledgeGraph.isDishContextSafe(safeDish, userAllergens)).toBe(true);
-        expect(knowledgeGraph.isDishContextSafe(unsafeDish, userAllergens)).toBe(false);
+        expect(await knowledgeGraph.isDishContextSafe(safeDish, userAllergens)).toBe(true);
+        expect(await knowledgeGraph.isDishContextSafe(unsafeDish, userAllergens)).toBe(false);
     });
 });

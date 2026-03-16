@@ -1,0 +1,149 @@
+{
+  "runAt": "2026-02-22T07:03:29.025Z",
+  "live": false,
+  "metrics": [
+    {
+      "scenario": "single-batch-5",
+      "totalCalls": 1,
+      "dishesPerCall": 5,
+      "totalDishesReturned": 5,
+      "uniqueDishes": 5,
+      "duplicates": 0,
+      "uniquenessRate": 1,
+      "allNames": [
+        "Prawn Curry",
+        "Bhindi Masala",
+        "Chole Bhature",
+        "Palak Paneer",
+        "Butter Chicken"
+      ],
+      "duplicateNames": []
+    },
+    {
+      "scenario": "sequential-3x5",
+      "totalCalls": 3,
+      "dishesPerCall": 5,
+      "totalDishesReturned": 15,
+      "uniqueDishes": 13,
+      "duplicates": 2,
+      "uniquenessRate": 0.8666666666666667,
+      "allNames": [
+        "Prawn Curry",
+        "Bhindi Masala",
+        "Chole Bhature",
+        "Palak Paneer",
+        "Butter Chicken",
+        "Palak Paneer",
+        "Rogan Josh",
+        "Biryani",
+        "Kadai Paneer",
+        "Dosa Masala",
+        "Kadai Paneer",
+        "Idli Sambhar",
+        "Samosa Chaat",
+        "Paneer Tikka",
+        "Chicken Tikka"
+      ],
+      "duplicateNames": [
+        "palak paneer (×2)",
+        "kadai paneer (×2)"
+      ]
+    },
+    {
+      "scenario": "multi-cuisine-3x5",
+      "totalCalls": 3,
+      "dishesPerCall": 5,
+      "totalDishesReturned": 15,
+      "uniqueDishes": 8,
+      "duplicates": 7,
+      "uniquenessRate": 0.5333333333333333,
+      "allNames": [
+        "Ravioli Spinaci",
+        "Gnocchi Sorrentina",
+        "Risotto Milanese",
+        "Spaghetti Carbonara",
+        "Minestrone Soup",
+        "Tiramisu",
+        "Risotto Milanese",
+        "Gnocchi Sorrentina",
+        "Caprese Salad",
+        "Penne Arrabbiata",
+        "Ravioli Spinaci",
+        "Gnocchi Sorrentina",
+        "Risotto Milanese",
+        "Spaghetti Carbonara",
+        "Minestrone Soup"
+      ],
+      "duplicateNames": [
+        "ravioli spinaci (×2)",
+        "gnocchi sorrentina (×3)",
+        "risotto milanese (×3)",
+        "spaghetti carbonara (×2)",
+        "minestrone soup (×2)"
+      ]
+    },
+    {
+      "scenario": "vegetarian-3x5",
+      "totalCalls": 3,
+      "dishesPerCall": 5,
+      "totalDishesReturned": 15,
+      "uniqueDishes": 12,
+      "duplicates": 3,
+      "uniquenessRate": 0.8,
+      "allNames": [
+        "Chicken Tikka",
+        "Vada Pav",
+        "Egg Bhurji",
+        "Baingan Bharta",
+        "Malai Kofta",
+        "Chicken 65",
+        "Baingan Bharta",
+        "Butter Chicken",
+        "Palak Paneer",
+        "Pav Bhaji",
+        "Dal Makhani",
+        "Malai Kofta",
+        "Chole Bhature",
+        "Aloo Gobi",
+        "Palak Paneer"
+      ],
+      "duplicateNames": [
+        "baingan bharta (×2)",
+        "malai kofta (×2)",
+        "palak paneer (×2)"
+      ]
+    },
+    {
+      "scenario": "exclusion-2x5",
+      "totalCalls": 2,
+      "dishesPerCall": 5,
+      "totalDishesReturned": 10,
+      "uniqueDishes": 9,
+      "duplicates": 1,
+      "uniquenessRate": 0.9,
+      "allNames": [
+        "Prawn Curry",
+        "Bhindi Masala",
+        "Chole Bhature",
+        "Palak Paneer",
+        "Butter Chicken",
+        "Palak Paneer",
+        "Rogan Josh",
+        "Biryani",
+        "Kadai Paneer",
+        "Dosa Masala"
+      ],
+      "duplicateNames": [
+        "palak paneer (×2)"
+      ]
+    }
+  ],
+  "verdict": "NEEDS_ATTENTION",
+  "recommendations": [
+    "sequential-3x5: Duplicates found: palak paneer (×2), kadai paneer (×2)",
+    "multi-cuisine-3x5: Only 53% unique. Consider expanding dish pools or strengthening dedup.",
+    "multi-cuisine-3x5: Duplicates found: ravioli spinaci (×2), gnocchi sorrentina (×3), risotto milanese (×3), spaghetti carbonara (×2), minestrone soup (×2)",
+    "vegetarian-3x5: Duplicates found: baingan bharta (×2), malai kofta (×2), palak paneer (×2)",
+    "exclusion-2x5: Duplicates found: palak paneer (×2)"
+  ]
+}

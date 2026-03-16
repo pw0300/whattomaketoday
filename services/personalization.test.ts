@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { buildConstraintPrompt } from './geminiService';
+import { buildDynamicConstraintPrompt } from './geminiService';
 import { analyzeUserPreferences, UserHistory } from './userHistoryService';
 import { Allergen, HealthCondition, UserProfile } from '../types';
 
@@ -20,95 +20,95 @@ describe('buildConstraintPrompt - Personalization', () => {
         isOnboarded: true
     };
 
-    it('should return empty string for blank profile', () => {
-        const result = buildConstraintPrompt(baseProfile);
+    it('should return empty string for blank profile', async () => {
+        const result = await buildDynamicConstraintPrompt(baseProfile);
         expect(result).toBe('');
     });
 
-    it('should include dietary preference (Vegetarian)', () => {
+    it('should include dietary preference (Vegetarian)', async () => {
         const profile = { ...baseProfile, dietaryPreference: 'Vegetarian' as const };
-        const result = buildConstraintPrompt(profile);
+        const result = await buildDynamicConstraintPrompt(profile);
         expect(result).toContain('Diet: Vegetarian');
     });
 
-    it('should include dietary preference (Vegan)', () => {
+    it('should include dietary preference (Vegan)', async () => {
         const profile = { ...baseProfile, dietaryPreference: 'Vegan' as const };
-        const result = buildConstraintPrompt(profile);
+        const result = await buildDynamicConstraintPrompt(profile);
         expect(result).toContain('Diet: Vegan');
     });
 
-    it('should NOT include "Any" dietary preference', () => {
+    it('should NOT include "Any" dietary preference', async () => {
         const profile = { ...baseProfile, dietaryPreference: 'Any' as const };
-        const result = buildConstraintPrompt(profile);
+        const result = await buildDynamicConstraintPrompt(profile);
         expect(result).not.toContain('Diet:');
     });
 
-    it('should format allergens correctly with "No:" prefix', () => {
+    it('should format allergens correctly with "No:" prefix', async () => {
         const profile = { ...baseProfile, allergens: [Allergen.Dairy, Allergen.Nuts] };
-        const result = buildConstraintPrompt(profile);
+        const result = await buildDynamicConstraintPrompt(profile);
         expect(result).toContain('No: Dairy, Nuts');
     });
 
-    it('should include allergen notes verbatim', () => {
+    it('should include allergen notes verbatim', async () => {
         const profile = { ...baseProfile, allergenNotes: 'severe reaction to peanuts' };
-        const result = buildConstraintPrompt(profile);
+        const result = await buildDynamicConstraintPrompt(profile);
         expect(result).toContain('Allergen Details: "severe reaction to peanuts"');
     });
 
-    it('should include health conditions', () => {
+    it('should include health conditions', async () => {
         const profile = { ...baseProfile, conditions: [HealthCondition.Diabetes, HealthCondition.PCOS] };
-        const result = buildConstraintPrompt(profile);
+        const result = await buildDynamicConstraintPrompt(profile);
         expect(result).toContain('Health: Diabetes, PCOS');
     });
 
-    it('should include condition notes verbatim', () => {
+    it('should include condition notes verbatim', async () => {
         const profile = { ...baseProfile, conditionNotes: 'strict sugar control needed' };
-        const result = buildConstraintPrompt(profile);
+        const result = await buildDynamicConstraintPrompt(profile);
         expect(result).toContain('Health Details: "strict sugar control needed"');
     });
 
-    it('should highlight cuisine preferences with PRIORITIZE keyword', () => {
+    it('should highlight cuisine preferences with PRIORITIZE keyword', async () => {
         const profile = { ...baseProfile, cuisines: ['Indian', 'Thai'] };
-        const result = buildConstraintPrompt(profile);
+        const result = await buildDynamicConstraintPrompt(profile);
         expect(result).toContain('PREFERRED CUISINES (PRIORITIZE): Indian, Thai');
     });
 
-    it('should include cuisine notes with MUST HAVE', () => {
+    it('should include cuisine notes with MUST HAVE', async () => {
         const profile = { ...baseProfile, cuisineNotes: 'must have dal daily' };
-        const result = buildConstraintPrompt(profile);
+        const result = await buildDynamicConstraintPrompt(profile);
         expect(result).toContain('MUST HAVE: "must have dal daily"');
     });
 
-    it('should include custom notes', () => {
+    it('should include custom notes', async () => {
         const profile = { ...baseProfile, customNotes: 'extra spicy please' };
-        const result = buildConstraintPrompt(profile);
+        const result = await buildDynamicConstraintPrompt(profile);
         expect(result).toContain('Custom Note: "extra spicy please"');
     });
 
-    it('should include health report summary', () => {
+    it('should include health report summary', async () => {
         const profile = { ...baseProfile, healthReportSummary: 'Low iron levels detected' };
-        const result = buildConstraintPrompt(profile);
+        const result = await buildDynamicConstraintPrompt(profile);
         expect(result).toContain('Health Report: "Low iron levels detected"');
     });
 
-    it('should exclude disliked dishes with "Do NOT suggest"', () => {
+    it('should exclude disliked dishes with "Do NOT suggest"', async () => {
         const profile = { ...baseProfile, dislikedDishes: ['Pizza', 'Burger'] };
-        const result = buildConstraintPrompt(profile);
+        const result = await buildDynamicConstraintPrompt(profile);
         expect(result).toContain('Do NOT suggest: Pizza, Burger');
     });
 
-    it('should include liked dishes as "USER FAVORITES" (last 5 only)', () => {
+    it('should include liked dishes as "USER FAVORITES" (last 5 only)', async () => {
         const profile = {
             ...baseProfile,
             likedDishes: ['Dish1', 'Dish2', 'Dish3', 'Dish4', 'Dish5', 'Dish6', 'Dish7']
         };
-        const result = buildConstraintPrompt(profile);
+        const result = await buildDynamicConstraintPrompt(profile);
         expect(result).toContain('USER FAVORITES (suggest similar): Dish3, Dish4, Dish5, Dish6, Dish7');
         expect(result).not.toContain('Dish1');
         expect(result).not.toContain('Dish2');
     });
 
-    it('should combine multiple constraints correctly', () => {
+    it('should combine multiple constraints correctly', async () => {
         const profile: UserProfile = {
             ...baseProfile,
             dietaryPreference: 'Vegetarian',
@@ -116,11 +116,28 @@ describe('buildConstraintPrompt - Personalization', () => {
             cuisines: ['Indian'],
             conditions: [HealthCondition.Diabetes]
         };
-        const result = buildConstraintPrompt(profile);
+        const result = await buildDynamicConstraintPrompt(profile);
         expect(result).toContain('Diet: Vegetarian');
         expect(result).toContain('No: Gluten');
         expect(result).toContain('Health: Diabetes');
         expect(result).toContain('PREFERRED CUISINES (PRIORITIZE): Indian');
+    });
+
+    it('should include derived taste signals from recommendation memory', async () => {
+        const profile: UserProfile = {
+            ...baseProfile,
+            recommendationSignals: {
+                positiveCuisines: { indian: 3 },
+                positiveIngredients: { paneer: 4 },
+                positiveTags: { spicy: 2 },
+                negativeIngredients: { tofu: 3 }
+            }
+        };
+        const result = await buildDynamicConstraintPrompt(profile);
+        expect(result).toContain('Taste signals: prioritise indian cuisine.');
+        expect(result).toContain('Frequently liked ingredients: paneer.');
+        expect(result).toContain('Preferred qualities: spicy.');
+        expect(result).toContain('Avoid ingredients often rejected: tofu.');
     });
 });
 

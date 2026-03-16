@@ -6,6 +6,7 @@
  */
 
 import { UserProfile, HealthCondition } from '../types';
+import { generateEmbedding } from './geminiService';
 // persona_templates.json remains static for now as it is very small (<10KB)
 import personaTemplates from '../data/persona_templates.json';
 
@@ -148,7 +149,6 @@ class PersonaService {
             `Sample dishes: ${persona.sampleDishes.join(', ')}.`
         ].join(' ');
 
-        const { generateEmbedding } = await import('./geminiService');
         const embedding = await generateEmbedding(embeddingText);
         if (embedding) {
             this.personaEmbeddings.set(personaId, embedding);

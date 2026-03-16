@@ -8,9 +8,15 @@ import { getAuth, Auth } from 'firebase/auth';
 import { getFirestore, Firestore } from 'firebase/firestore';
 import { env, validateEnv } from '../config/env';
 
-// Validate environment before initialization
-if (!validateEnv()) {
-    console.error('[lib/firebase] Missing required environment variables');
+const runningInNode = typeof window === 'undefined';
+const envValid = validateEnv();
+
+if (!envValid) {
+    if (runningInNode) {
+        console.warn('[lib/firebase] Skipping initialization in Node due to missing Firebase config.');
+    } else {
+        throw new Error('Missing Firebase configuration');
+    }
 }
 
 const firebaseConfig = {
@@ -23,17 +29,19 @@ const firebaseConfig = {
 };
 
 // Initialize Firebase
-let app: FirebaseApp;
-let auth: Auth;
-let db: Firestore;
+let app: FirebaseApp | null = null;
+let auth: Auth | null = null;
+let db: Firestore | null = null;
 
-try {
-    app = initializeApp(firebaseConfig);
-    auth = getAuth(app);
-    db = getFirestore(app);
-} catch (error) {
-    console.error('[lib/firebase] Initialization failed:', error);
-    throw error;
+if (envValid) {
+    try {
+        app = initializeApp(firebaseConfig);
+        auth = getAuth(app);
+        db = getFirestore(app);
+    } catch (error) {
+        console.error('[lib/firebase] Initialization failed:', error);
+        throw error;
+    }
 }
 
 export { app, auth, db };

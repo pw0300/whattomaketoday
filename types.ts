@@ -19,6 +19,38 @@ export type Cuisine = string;
 
 export type DietaryPreference = 'Vegetarian' | 'Non-Vegetarian' | 'Vegan' | 'Any' | 'Keto' | 'High Protein' | 'Gluten-Free' | 'Paleo';
 
+export type SpicePreference = 'Any' | 'Mild' | 'Medium' | 'Hot';
+
+export type DishTypeName = 'Breakfast' | 'Lunch' | 'Dinner' | 'Snack';
+
+export type GlycemicMode = 'Balanced' | 'Tighter Control';
+
+export type ProteinPriority = 'Normal' | 'High';
+
+export type SatietyPriority = 'Normal' | 'High';
+
+export type SodiumSensitivity = 'Normal' | 'Low Sodium';
+
+export type SweetBreakfastPreference = 'Allow' | 'Reduce';
+
+export interface RecommendationSignals {
+  positiveCuisines?: Record<string, number>;
+  negativeCuisines?: Record<string, number>;
+  positiveIngredients?: Record<string, number>;
+  negativeIngredients?: Record<string, number>;
+  positiveTags?: Record<string, number>;
+  negativeTags?: Record<string, number>;
+  positiveMealTypes?: Partial<Record<DishTypeName, number>>;
+  negativeMealTypes?: Partial<Record<DishTypeName, number>>;
+  recentDishKeys?: string[];
+  lastUpdated?: number;
+}
+
+export interface MustHaveIngredient {
+  name: string;
+  frequencyPerWeek: number; // 1-7 days per week
+}
+
 export interface Macros {
   protein: number;
   carbs: number;
@@ -47,12 +79,54 @@ export interface UserProfile {
   cuisineNotes: string;
   dietaryPreference: DietaryPreference;
   customNotes: string;
+  spicePreference?: SpicePreference;
+  mustHaveIngredients?: MustHaveIngredient[];
+  adaptiveMacros?: boolean;
+  strictMedical?: boolean;
+  glycemicMode?: GlycemicMode;
+  proteinPriority?: ProteinPriority;
+  satietyPriority?: SatietyPriority;
+  sodiumSensitivity?: SodiumSensitivity;
+  sweetBreakfastPreference?: SweetBreakfastPreference;
+  additionalNotes?: string;
   biometrics?: Biometrics;
+  mealsPerDay?: number; // 1, 2, or 3
   dailyTargets: Macros;
   isOnboarded: boolean;
   likedDishes?: string[]; // For seeding generation
   dislikedDishes?: string[]; // Track negative feedback // For seeding generation
   credits?: number;
+  recommendationSignals?: RecommendationSignals;
+}
+
+export interface LegalAcceptance {
+  acceptedLegalVersion: string;
+  termsAcceptedAt: number;
+  privacyAcceptedAt: number;
+  acceptedAt: number;
+}
+
+export interface AppConsent extends Partial<LegalAcceptance> {
+  aiProcessing: boolean;
+  cloudSync: boolean;
+  source?: 'web' | 'android';
+}
+
+export type SavedRecipeSourceType = 'manual' | 'url';
+
+export type SavedRecipeParseStatus = 'draft' | 'parsed' | 'failed';
+
+export interface CapturedRecipe {
+  id: string;
+  title: string;
+  sourceType: SavedRecipeSourceType;
+  sourceUrl?: string;
+  notes?: string;
+  createdAt: number;
+  updatedAt: number;
+  parseStatus: SavedRecipeParseStatus;
+  parsedDish?: Dish;
+  parseError?: string;
 }
 
 export interface Ingredient {
@@ -68,7 +142,7 @@ export interface Dish {
   description: string;
   primaryIngredient?: string; // Made optional for starter recipes
   cuisine: string;
-  type: 'Breakfast' | 'Lunch' | 'Dinner' | 'Snack';
+  type: DishTypeName;
   image: string;
   macros: Macros;
   sides?: Dish[]; // Auto-suggested sides for macro balancing
@@ -100,6 +174,7 @@ export enum SwipeDirection {
 
 export interface DayPlan {
   day: string;
+  breakfast: Dish | null;
   lunch: Dish | null;
   dinner: Dish | null;
   isLocked?: boolean;
@@ -139,3 +214,4 @@ export interface PantryItem {
   expiryDate?: number;
   category: string;
 }
+

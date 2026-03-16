@@ -9,7 +9,7 @@ const __dirname = path.dirname(__filename);
 dotenv.config({ path: path.resolve(__dirname, '../.env') });
 
 const apiKey = process.env.PINECONE_API_KEY;
-const indexName = "tadkasync-main";
+const indexName = process.env.PINECONE_INDEX_NAME || "tadkasync-main";
 
 async function verify() {
     if (!apiKey) {

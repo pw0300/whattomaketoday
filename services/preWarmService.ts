@@ -7,7 +7,6 @@
 
 import { Dish, UserProfile } from '../types';
 import { streamingResponseService } from './streamingResponseService';
-import { personaService } from './personaService';
 import { knowledgeGraph } from './knowledgeGraphService';
 
 interface PreWarmStatus {
@@ -46,6 +45,7 @@ class PreWarmService {
 
         try {
             // 1. Get assigned persona
+            const { personaService } = await import('./personaService');
             const personaId = personaService.assignPersona(profile);
             const persona = personaService.getPersona(personaId);
 
@@ -54,7 +54,7 @@ class PreWarmService {
             }
 
             // 2. Get safe dish candidates from KG (fast, no LLM)
-            const kgCandidates = knowledgeGraph.suggestDishes({
+            const kgCandidates = await knowledgeGraph.suggestDishes({
                 dietaryPreference: profile.dietaryPreference,
                 allergens: profile.allergens,
                 cuisines: profile.cuisines

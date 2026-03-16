@@ -20,6 +20,7 @@ interface EnvConfig {
     pinecone: {
         apiKey: string;
         indexHost: string;
+        indexName: string;
     };
 }
 
@@ -84,6 +85,7 @@ export const env: EnvConfig = {
     pinecone: {
         apiKey: getEnvWithDefault('PINECONE_API_KEY', ''),
         indexHost: getEnvWithDefault('PINECONE_INDEX_HOST', ''),
+        indexName: getEnvWithDefault('PINECONE_INDEX_NAME', getEnvWithDefault('VITE_PINECONE_INDEX_NAME', 'tadkasync-main')),
     }
 };
 

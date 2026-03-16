@@ -18,8 +18,21 @@ const normalize = (str: string): string => {
 };
 
 const parseQuantity = (qtyStr: string): { value: number, unit: string } => {
-    // Handle fractions like ½, ¼
-    const fractions: Record<string, number> = { '½': 0.5, '¼': 0.25, '¾': 0.75, '⅓': 0.33, '⅔': 0.67 };
+    // Handle fractions like 1/2 or unicode fractions (escaped for ASCII safety)
+    const fractions: Record<string, number> = {
+        '\u00bd': 0.5,
+        '\u00bc': 0.25,
+        '\u00be': 0.75,
+        '\u2153': 0.3333,
+        '\u2154': 0.6667
+    };
+    const asciiFractions: Record<string, number> = {
+        '1/2': 0.5,
+        '1/4': 0.25,
+        '3/4': 0.75,
+        '1/3': 0.3333,
+        '2/3': 0.6667
+    };
 
     // Clean string
     let cleanStr = qtyStr.trim();
@@ -28,6 +41,12 @@ const parseQuantity = (qtyStr: string): { value: number, unit: string } => {
     for (const [char, val] of Object.entries(fractions)) {
         if (cleanStr.includes(char)) {
             cleanStr = cleanStr.replace(char, val.toString());
+        }
+    }
+
+    for (const [token, val] of Object.entries(asciiFractions)) {
+        if (cleanStr.includes(token)) {
+            cleanStr = cleanStr.replace(token, val.toString());
         }
     }
 
@@ -48,7 +67,7 @@ export const generateGroceryList = (plan: DayPlan[], pantryStock: string[]): Gro
 
     // 1. Flatten and Aggregate
     plan.forEach(day => {
-        const meals = [day.lunch, day.dinner];
+        const meals = [day.breakfast, day.lunch, day.dinner];
         meals.forEach(dish => {
             if (!dish) return;
 
@@ -57,7 +76,7 @@ export const generateGroceryList = (plan: DayPlan[], pantryStock: string[]): Gro
                 // We use the full normalized name as key to grouping
                 // But for "Onion" and "Chopped Onion" -> we might want specific logic, 
                 // for now just simple name string grouping
-                const key = ing.name.toLowerCase().trim();
+                const key = normalize(ing.name) || ing.name.toLowerCase().trim();
 
                 const { value, unit } = parseQuantity(ing.quantity);
                 const sourceName = dish.localName || dish.name;

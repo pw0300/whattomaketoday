@@ -2,18 +2,19 @@
 import * as dotenv from "dotenv";
 dotenv.config();
 
-import { DayPlan } from '../types';
+import { DayPlan, UserProfile, Allergen, HealthCondition } from '../types';
 
 async function run() {
     console.log("Testing generateCookInstructions...");
 
     try {
-        // Dynamic import to ensure dotenv is loaded first and env vars are available
+        // Dynamic import
         const { generateCookInstructions } = await import('../services/geminiService');
 
         const MOCK_PLAN: DayPlan[] = [
             {
                 day: "Monday",
+                breakfast: null,
                 lunch: {
                     id: '1', name: "Paneer Butter Masala", localName: "पनीर बटर मसाला",
                     ingredients: [], instructions: [], type: 'Lunch', cuisine: 'Indian',
@@ -32,16 +33,21 @@ async function run() {
             }
         ];
 
-        const MOCK_PROFILE = {
+        const MOCK_PROFILE: UserProfile = {
+            uid: 'test-user',
             name: "Rahul",
-            allergens: ["Nuts"],
+            allergens: [Allergen.Nuts],
             dietaryPreference: "Vegetarian",
-            conditions: ["Diabetes"],
+            conditions: [HealthCondition.Diabetes],
             cuisines: ["Indian"],
-            bmr: 2000,
-            dailyCalorieTarget: 2000,
-            email: "test@example.com",
-            onboardingCompleted: true
+            dailyTargets: { protein: 50, carbs: 200, fat: 60, calories: 2000 },
+            isOnboarded: true,
+            allergenNotes: '',
+            conditionNotes: '',
+            customNotes: '',
+            cuisineNotes: '',
+            dislikedDishes: [],
+            likedDishes: []
         };
 
         const result = await generateCookInstructions(MOCK_PLAN, MOCK_PROFILE);
